@@ -261,6 +261,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sidebarBadgeEl) sidebarBadgeEl.textContent = `v${realVer}`;
         const launcherVerEl = document.getElementById('launcher-current-version');
         if (launcherVerEl) launcherVerEl.textContent = `v${realVer}`;
+        const splashVerEl = document.querySelector('.splash-version');
+        if (splashVerEl) splashVerEl.textContent = `v${realVer}`;
       }
     }).catch(() => {});
   } catch (_) {}

@@ -116,6 +116,10 @@ console.log('✔ package.json actualizado con la nueva versión.');
 if (fs.existsSync(HTML_PATH)) {
   let html = fs.readFileSync(HTML_PATH, 'utf8');
   html = html.replace(/id="launcher-current-version">v[^<]+</, `id="launcher-current-version">v${nextVersion}<`);
+  html = html.replace(/class="splash-version">v[^<]+</, `class="splash-version">v${nextVersion}<`);
+  html = html.replace(/<title>ShubaCore Launcher v[^<]+ - SHUBATECH<\/title>/, `<title>ShubaCore Launcher v${nextVersion} - SHUBATECH</title>`);
+  html = html.replace(/class="app-title">ShubaCore v[^<]+</, `class="app-title">ShubaCore v${nextVersion}<`);
+  html = html.replace(/(class="sidebar-brand-title-row">[\s\S]*?class="brand-badge">)v[^<]+</, `$1v${nextVersion}<`);
   fs.writeFileSync(HTML_PATH, html, 'utf8');
   console.log('✔ src/renderer/index.html actualizado.');
 }
