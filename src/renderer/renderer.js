@@ -728,13 +728,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
       const w = targetCanvas.width;
       const h = targetCanvas.height;
-      // Si es una skin estándar de Minecraft (64x64 o 64x32), recortar la cara y overlay
-      if (img.width === 64 && (img.height === 64 || img.height === 32)) {
-        ctx.imageSmoothingEnabled = false;
-        // 1. Capa base cara (8, 8, 8, 8) -> todo el canvas
-        ctx.drawImage(img, 8, 8, 8, 8, 0, 0, w, h);
-        // 2. Capa superior pelo/overlay (40, 8, 8, 8) -> todo el canvas
-        ctx.drawImage(img, 40, 8, 8, 8, 0, 0, w, h);
+      // Si es una skin de Minecraft (64x64, 64x32 o HD 128x128, 256x256, 512x512, 1024x1024...), recortar la cara y overlay escalados
+      const isMinecraftSkin = img.width >= 64 && img.width % 64 === 0 && (img.height === img.width || img.height * 2 === img.width);
+      if (isMinecraftSkin) {
+        const k = img.width / 64;
+        ctx.imageSmoothingEnabled = k > 1;
+        // 1. Capa base cara (8*k, 8*k, 8*k, 8*k) -> todo el canvas
+        ctx.drawImage(img, 8 * k, 8 * k, 8 * k, 8 * k, 0, 0, w, h);
+        // 2. Capa superior pelo/overlay (40*k, 8*k, 8*k, 8*k) -> todo el canvas
+        ctx.drawImage(img, 40 * k, 8 * k, 8 * k, 8 * k, 0, 0, w, h);
       } else {
         // Es un avatar / foto personalizada: renderizado completo y suave
         ctx.imageSmoothingEnabled = true;
@@ -767,30 +769,31 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
 
-      const is64x64 = img.height >= 64;
+      const is64x64 = img.height >= img.width;
+      const k = img.width >= 64 ? (img.width / 64) : 1;
       const s = targetCanvas.width / 16; // Con width=160 -> s=10
 
       // 1. Cabeza Base y Overlay: (8,8,8,8) y (40,8,8,8) en (4*s, 0, 8*s, 8*s)
-      ctx.drawImage(img, 8, 8, 8, 8, 4 * s, 0, 8 * s, 8 * s);
-      ctx.drawImage(img, 40, 8, 8, 8, 4 * s, 0, 8 * s, 8 * s);
+      ctx.drawImage(img, 8 * k, 8 * k, 8 * k, 8 * k, 4 * s, 0, 8 * s, 8 * s);
+      ctx.drawImage(img, 40 * k, 8 * k, 8 * k, 8 * k, 4 * s, 0, 8 * s, 8 * s);
 
       // 2. Torso Base y Overlay: (20,20,8,12) y (20,36,8,12) en (4*s, 8*s, 8*s, 12*s)
-      ctx.drawImage(img, 20, 20, 8, 12, 4 * s, 8 * s, 8 * s, 12 * s);
+      ctx.drawImage(img, 20 * k, 20 * k, 8 * k, 12 * k, 4 * s, 8 * s, 8 * s, 12 * s);
       if (is64x64) {
-        ctx.drawImage(img, 20, 36, 8, 12, 4 * s, 8 * s, 8 * s, 12 * s);
+        ctx.drawImage(img, 20 * k, 36 * k, 8 * k, 12 * k, 4 * s, 8 * s, 8 * s, 12 * s);
       }
 
       // 3. Brazo Derecho (A la izquierda en vista frontal): (44,20,4,12) y (44,36,4,12) en (0, 8*s, 4*s, 12*s)
-      ctx.drawImage(img, 44, 20, 4, 12, 0, 8 * s, 4 * s, 12 * s);
+      ctx.drawImage(img, 44 * k, 20 * k, 4 * k, 12 * k, 0, 8 * s, 4 * s, 12 * s);
       if (is64x64) {
-        ctx.drawImage(img, 44, 36, 4, 12, 0, 8 * s, 4 * s, 12 * s);
+        ctx.drawImage(img, 44 * k, 36 * k, 4 * k, 12 * k, 0, 8 * s, 4 * s, 12 * s);
       }
 
       // 4. Brazo Izquierdo (A la derecha en vista frontal):
       if (is64x64) {
         // Base (36,52,4,12) y Overlay (52,52,4,12) en (12*s, 8*s, 4*s, 12*s)
-        ctx.drawImage(img, 36, 52, 4, 12, 12 * s, 8 * s, 4 * s, 12 * s);
-        ctx.drawImage(img, 52, 52, 4, 12, 12 * s, 8 * s, 4 * s, 12 * s);
+        ctx.drawImage(img, 36 * k, 52 * k, 4 * k, 12 * k, 12 * s, 8 * s, 4 * s, 12 * s);
+        ctx.drawImage(img, 52 * k, 52 * k, 4 * k, 12 * k, 12 * s, 8 * s, 4 * s, 12 * s);
       } else {
         ctx.save();
         ctx.scale(-1, 1);
@@ -2320,9 +2323,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           const c = document.createElement('canvas');
           c.width = 48; c.height = 48;
           const ctx = c.getContext('2d');
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(img, 8, 8, 8, 8, 0, 0, 48, 48);
-          ctx.drawImage(img, 40, 8, 8, 8, 0, 0, 48, 48);
+          const k = img.width >= 64 ? (img.width / 64) : 1;
+          ctx.imageSmoothingEnabled = k > 1;
+          ctx.drawImage(img, 8 * k, 8 * k, 8 * k, 8 * k, 0, 0, 48, 48);
+          ctx.drawImage(img, 40 * k, 8 * k, 8 * k, 8 * k, 0, 0, 48, 48);
           resolve(c.toDataURL('image/png'));
         } catch (_) { resolve(null); }
       };
