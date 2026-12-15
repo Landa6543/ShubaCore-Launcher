@@ -1428,6 +1428,142 @@ function registerIpcHandlers(mainWindow) {
     }
   });
 
+  // --- SKINS HD (128x128+) & CUSTOMSKINLOADER ---
+  ipcMain.handle('skins:get-hd', async (event, username) => {
+    try {
+      const targetUser = username || authManager.getCurrentUser()?.username || 'Jugador';
+      const info = skinManager.getHdSkin(targetUser);
+      return {
+        success: true,
+        enabled: info.enabled,
+        username: info.username,
+        skinModel: info.skinModel,
+        width: info.width,
+        height: info.height,
+        dataUrl: info.dataUrl
+      };
+    } catch (err) {
+      logger.error('Error en skins:get-hd IPC:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('skins:set-hd-from-file', async (event, { offlineUser, filePath, skinModel }) => {
+    try {
+      const targetUser = offlineUser || authManager.getCurrentUser()?.username || 'Jugador';
+      const res = await skinManager.setHdSkinFromFile(targetUser, filePath, skinModel);
+      try {
+        const activePath = profileManager.getActiveInstancePath();
+        const activeProf = profileManager.getActive();
+        const mcVersion = activeProf?.mcVersion || '1.21.1';
+        if (activePath) {
+          await skinManager.injectSkinResourcePack({
+            instancePath: activePath,
+            username: targetUser,
+            mcVersion,
+            skinModel: res.skinModel
+          });
+        }
+      } catch (_) {}
+      return res;
+    } catch (err) {
+      logger.error('Error en skins:set-hd-from-file IPC:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('skins:toggle-hd', async (event, { enabled, username }) => {
+    try {
+      const targetUser = username || authManager.getCurrentUser()?.username || 'Jugador';
+      const info = skinManager.setHdSkinEnabled(enabled, targetUser);
+      try {
+        const activePath = profileManager.getActiveInstancePath();
+        const activeProf = profileManager.getActive();
+        if (activePath) {
+          await skinManager.injectSkinResourcePack({
+            instancePath: activePath,
+            username: targetUser,
+            mcVersion: activeProf?.mcVersion || '1.21.1',
+            skinModel: info.skinModel
+          });
+        }
+      } catch (_) {}
+      return { success: true, ...info, buffer: undefined };
+    } catch (err) {
+      logger.error('Error en skins:toggle-hd IPC:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('skins:remove-hd', async (event, username) => {
+    try {
+      const targetUser = username || authManager.getCurrentUser()?.username || 'Jugador';
+      return skinManager.removeHdSkin(targetUser);
+    } catch (err) {
+      logger.error('Error en skins:remove-hd IPC:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('skins:install-csl-mod', async (event, { instancePath, mcVersion, loader } = {}) => {
+    try {
+      const activeProf = profileManager.getActive();
+      const targetInst = instancePath || profileManager.getActiveInstancePath();
+      const targetMc = mcVersion || activeProf?.mcVersion || '1.21.1';
+      const targetLoader = String(loader || activeProf?.loader || 'fabric').toLowerCase();
+      if (!targetInst) throw new Error('No hay una instancia activa.');
+      if (!['fabric', 'forge', 'neoforge', 'quilt'].includes(targetLoader)) {
+        throw new Error(`Tu instancia actual (${targetLoader || 'vanilla'}) necesita Fabric, Forge o NeoForge para cargar mods HD en multijugador.`);
+      }
+
+      const searchRes = await modManager.searchCatalog({
+        query: 'customskinloader',
+        mcVersion: targetMc,
+        loader: targetLoader,
+        projectType: 'mods',
+        limit: 5
+      });
+      const hit = (searchRes?.results || []).find((m) => String(m.slug || m.name || '').toLowerCase().includes('customskinloader'))
+        || (searchRes?.results || [])[0];
+      if (!hit || !hit.projectId) {
+        throw new Error(`No se encontró CustomSkinLoader compatible con MC ${targetMc} (${targetLoader}) en Modrinth/CurseForge.`);
+      }
+
+      const versions = await modManager.getModVersions(hit.projectId, hit.source || 'modrinth', {
+        mcVersion: targetMc,
+        loader: targetLoader
+      });
+      const latest = Array.isArray(versions) && versions[0] ? versions[0] : null;
+      if (!latest) {
+        throw new Error(`No hay versión compatible de CustomSkinLoader para MC ${targetMc} (${targetLoader}).`);
+      }
+
+      const installRes = await modManager.installModVersion({
+        projectId: hit.projectId,
+        source: hit.source || 'modrinth',
+        fileId: latest.fileId || latest.id,
+        downloadUrl: latest.downloadUrl,
+        fileName: latest.fileName,
+        displayName: hit.name || 'CustomSkinLoader',
+        versionNumber: latest.versionNumber,
+        instancePath: targetInst,
+        mcVersion: targetMc,
+        loader: targetLoader
+      });
+
+      const { getHdSkinServer } = require('../skins/HdSkinServer');
+      const hdBaseUrl = await getHdSkinServer().start().catch(() => null);
+      if (hdBaseUrl) {
+        skinManager.configureCustomSkinLoader(targetInst, hdBaseUrl);
+      }
+
+      return { success: true, mod: installRes, version: latest.versionNumber, loader: targetLoader, mcVersion: targetMc };
+    } catch (err) {
+      logger.error('Error en skins:install-csl-mod IPC:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
   // ==========================================
   // SISTEMA DE EXPORTACIÓN / IMPORTACIÓN .shubapack
   // ==========================================

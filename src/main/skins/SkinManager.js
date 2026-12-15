@@ -35,12 +35,38 @@ class SkinManager {
     this.configManager = options.configManager || getConfigManager();
     this.sharedRoot = options.customSharedRoot || this.configManager.getInstanceDirectory();
     this.skinsDir = path.join(this.sharedRoot, 'skins');
+    this.hdSkinsDir = path.join(this.skinsDir, 'hd');
     this.currentSkinPath = path.join(this.skinsDir, 'current_skin.png');
+    this.currentHdSkinPath = path.join(this.hdSkinsDir, 'current_hd_skin.png');
 
     if (!fs.existsSync(this.skinsDir)) {
       fs.mkdirSync(this.skinsDir, { recursive: true });
     }
+    if (!fs.existsSync(this.hdSkinsDir)) {
+      fs.mkdirSync(this.hdSkinsDir, { recursive: true });
+    }
     this._mojangProfileCache = new Map();
+  }
+
+  /**
+   * Lee las dimensiones (ancho x alto) desde la cabecera IHDR de un buffer PNG
+   */
+  _getPngDimensions(buffer) {
+    if (!this._isValidPng(buffer) || buffer.length < 24) return null;
+    try {
+      const ihdr = buffer.toString('ascii', 12, 16);
+      if (ihdr !== 'IHDR') return null;
+      const width = buffer.readUInt32BE(16);
+      const height = buffer.readUInt32BE(20);
+      return { width, height };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  getHdSkinPath(username) {
+    const cleanUser = String(username || 'steve').trim().toLowerCase();
+    return path.join(this.hdSkinsDir, `${cleanUser}.png`);
   }
 
   /**
@@ -643,6 +669,242 @@ class SkinManager {
   }
 
   /**
+   * Guarda y activa una Skin HD (128x128 o superior) sin tocar Mojang (incompatible con >64x64)
+   */
+  async setHdSkinFromFile(offlineUsername, sourceFilePathOrDataUrl, skinModel = null) {
+    const cleanOffline = String(offlineUsername || 'Jugador').trim();
+    if (!fs.existsSync(this.hdSkinsDir)) {
+      fs.mkdirSync(this.hdSkinsDir, { recursive: true });
+    }
+
+    let buf = null;
+    if (typeof sourceFilePathOrDataUrl === 'string' && sourceFilePathOrDataUrl.startsWith('data:image/')) {
+      const parts = sourceFilePathOrDataUrl.split(',');
+      if (parts.length > 1) {
+        buf = Buffer.from(parts[1], 'base64');
+      }
+    } else if (typeof sourceFilePathOrDataUrl === 'string' && /^https?:\/\//i.test(sourceFilePathOrDataUrl)) {
+      const response = await fetch(sourceFilePathOrDataUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      buf = Buffer.from(await response.arrayBuffer());
+    } else if (typeof sourceFilePathOrDataUrl === 'string') {
+      let resolvedPath = sourceFilePathOrDataUrl;
+      if (resolvedPath.startsWith('file:///')) {
+        resolvedPath = decodeURIComponent(resolvedPath.replace(/^file:\/\/\/?/, ''));
+        if (process.platform === 'win32') {
+          if (/^\/[a-zA-Z]:/.test(resolvedPath)) resolvedPath = resolvedPath.slice(1);
+          resolvedPath = resolvedPath.replace(/\//g, '\\');
+        }
+      }
+      if (!fs.existsSync(resolvedPath)) {
+        throw new Error(`El archivo de skin HD no existe: ${sourceFilePathOrDataUrl}`);
+      }
+      buf = fs.readFileSync(resolvedPath);
+    }
+
+    if (!buf || !this._isValidPng(buf)) {
+      throw new Error('El archivo seleccionado no es una imagen PNG válida.');
+    }
+
+    const dims = this._getPngDimensions(buf);
+    if (!dims || dims.width < 128 || dims.height < 64) {
+      throw new Error(
+        `La imagen (${dims ? `${dims.width}x${dims.height}` : 'desconocida'}) no es HD. Debe medir al menos 128x128 píxeles.`
+      );
+    }
+
+    fs.writeFileSync(this.currentHdSkinPath, buf);
+    const userHdPath = this.getHdSkinPath(cleanOffline);
+    fs.writeFileSync(userHdPath, buf);
+
+    const prevHd = this.configManager.get('hdSkin') || {};
+    const resolvedModel = (skinModel === 'slim' || (!skinModel && prevHd.skinModel === 'slim')) ? 'slim' : 'classic';
+
+    const hdConfig = {
+      enabled: true,
+      username: cleanOffline,
+      skinModel: resolvedModel,
+      width: dims.width,
+      height: dims.height,
+      updatedAt: new Date().toISOString()
+    };
+    this.configManager.set('hdSkin', hdConfig);
+
+    logger.info(`⚡ [SkinManager] Skin HD (${dims.width}x${dims.height}, ${resolvedModel}) guardada para "${cleanOffline}" (sin subir a Mojang).`);
+
+    return {
+      success: true,
+      enabled: true,
+      username: cleanOffline,
+      skinModel: resolvedModel,
+      width: dims.width,
+      height: dims.height,
+      path: userHdPath,
+      dataUrl: `data:image/png;base64,${buf.toString('base64')}`
+    };
+  }
+
+  /**
+   * Obtiene el estado y textura de la Skin HD activa
+   */
+  getHdSkin(username = null) {
+    const hdConfig = this.configManager.get('hdSkin') || {};
+    let targetPath = null;
+    if (username) {
+      const p = this.getHdSkinPath(username);
+      if (fs.existsSync(p)) targetPath = p;
+    }
+    if (!targetPath && fs.existsSync(this.currentHdSkinPath)) {
+      targetPath = this.currentHdSkinPath;
+    }
+
+    if (!targetPath || !fs.existsSync(targetPath)) {
+      return {
+        enabled: false,
+        username: username || hdConfig.username || null,
+        skinModel: hdConfig.skinModel || 'classic',
+        width: 0,
+        height: 0,
+        dataUrl: null,
+        buffer: null
+      };
+    }
+
+    let buffer = null;
+    let dims = { width: hdConfig.width || 0, height: hdConfig.height || 0 };
+    try {
+      buffer = fs.readFileSync(targetPath);
+      const parsed = this._getPngDimensions(buffer);
+      if (parsed) dims = parsed;
+    } catch (_) {}
+
+    return {
+      enabled: hdConfig.enabled !== false && Boolean(buffer),
+      username: hdConfig.username || username,
+      skinModel: hdConfig.skinModel || 'classic',
+      width: dims.width,
+      height: dims.height,
+      path: targetPath,
+      buffer,
+      dataUrl: buffer ? `data:image/png;base64,${buffer.toString('base64')}` : null
+    };
+  }
+
+  setHdSkinEnabled(enabled, username = null) {
+    const hdConfig = this.configManager.get('hdSkin') || {};
+    hdConfig.enabled = Boolean(enabled);
+    if (username) hdConfig.username = username;
+    hdConfig.updatedAt = new Date().toISOString();
+    this.configManager.set('hdSkin', hdConfig);
+    logger.info(`[SkinManager] Skin HD ${hdConfig.enabled ? 'activada' : 'desactivada'}.`);
+    return this.getHdSkin(username);
+  }
+
+  removeHdSkin(username = null) {
+    let deleted = false;
+    if (fs.existsSync(this.currentHdSkinPath)) {
+      fs.unlinkSync(this.currentHdSkinPath);
+      deleted = true;
+    }
+    if (username) {
+      const p = this.getHdSkinPath(username);
+      if (fs.existsSync(p)) {
+        fs.unlinkSync(p);
+        deleted = true;
+      }
+    }
+    this.configManager.set('hdSkin', null);
+    logger.info(`[SkinManager] Skin HD eliminada para "${username || 'activo'}".`);
+    return { success: true, deleted };
+  }
+
+  /**
+   * Configura CustomSkinLoader/CustomSkinLoader.json en la instancia para que
+   * resuelva skins HD de ShubaCore (localhost bridge + Supabase) y otros launchers/mods (Ely.by, LittleSkin, SkinMC, Mojang)
+   */
+  configureCustomSkinLoader(instancePath, shubaApiRootUrl) {
+    if (!instancePath || !fs.existsSync(instancePath)) return false;
+    try {
+      const cslDir = path.join(instancePath, 'CustomSkinLoader');
+      if (!fs.existsSync(cslDir)) {
+        fs.mkdirSync(cslDir, { recursive: true });
+      }
+      const cslConfigPath = path.join(cslDir, 'CustomSkinLoader.json');
+      let config = null;
+      if (fs.existsSync(cslConfigPath)) {
+        try {
+          config = JSON.parse(fs.readFileSync(cslConfigPath, 'utf8'));
+        } catch (_) {}
+      }
+
+      const defaultLoadlist = [
+        {
+          name: 'Mojang',
+          type: 'MojangAPI',
+          apiRoot: 'https://api.mojang.com/',
+          sessionRoot: 'https://sessionserver.mojang.com/'
+        },
+        {
+          name: 'Ely.by',
+          type: 'ElyByAPI',
+          root: 'http://skinsystem.ely.by/'
+        },
+        {
+          name: 'LittleSkin',
+          type: 'CustomSkinAPI',
+          root: 'https://littleskin.cn/csl/'
+        },
+        {
+          name: 'SkinMC',
+          type: 'CustomSkinAPI',
+          root: 'https://skinmc.net/api/v1/csl/'
+        }
+      ];
+
+      if (!config || typeof config !== 'object') {
+        config = {
+          version: '14.20',
+          buildNumber: 34,
+          enable: true,
+          enableDynamicSkull: true,
+          enableTransparentSkin: true,
+          forceLoadAllTextures: true,
+          enableCape: true,
+          threadPoolSize: 4,
+          cacheExpiry: 10,
+          forceUpdateSkull: false,
+          enableLocalProfileCache: false,
+          enableSecretKey: false,
+          loadlist: defaultLoadlist
+        };
+      }
+
+      config.enable = true;
+      config.enableDynamicSkull = true;
+      config.enableTransparentSkin = true;
+      config.forceLoadAllTextures = true;
+
+      const existingList = Array.isArray(config.loadlist) ? config.loadlist : defaultLoadlist;
+      const filteredList = existingList.filter((entry) => entry && entry.name !== 'ShubaCore HD');
+      if (shubaApiRootUrl) {
+        filteredList.unshift({
+          name: 'ShubaCore HD',
+          type: 'CustomSkinAPI',
+          root: shubaApiRootUrl.endsWith('/') ? shubaApiRootUrl : `${shubaApiRootUrl}/`
+        });
+      }
+      config.loadlist = filteredList;
+
+      fs.writeFileSync(cslConfigPath, JSON.stringify(config, null, 2), 'utf8');
+      logger.info(`[SkinManager] CustomSkinLoader.json configurado con ShubaCore HD (${shubaApiRootUrl || 'sin puente'}) en ${cslConfigPath}`);
+      return true;
+    } catch (err) {
+      logger.warn(`[SkinManager] No se pudo configurar CustomSkinLoader.json: ${err.message}`);
+      return false;
+    }
+  }
+
+  /**
    * Sube una skin a los servidores oficiales de Mojang para una cuenta Premium
    */
   async uploadSkinToMojang(mcAccessToken, skinBufferOrPath, variant = 'classic') {
@@ -741,9 +1003,13 @@ class SkinManager {
 
     const resolvedModel = skinModel || this.configManager.get('skin')?.skinModel || 'classic';
 
-    // Buscar archivo .png de la skin (específico del usuario o current_skin.png)
+    // Buscar archivo .png de la skin (priorizar Skin HD si está activa, sino skin normal o current_skin.png)
     let skinSourcePath = null;
-    if (username) {
+    const hdSkinInfo = this.getHdSkin(username);
+    if (hdSkinInfo && hdSkinInfo.enabled && hdSkinInfo.path && fs.existsSync(hdSkinInfo.path)) {
+      skinSourcePath = hdSkinInfo.path;
+    }
+    if (!skinSourcePath && username) {
       const userSkin = this.getSkinPath(username);
       if (fs.existsSync(userSkin)) {
         skinSourcePath = userSkin;

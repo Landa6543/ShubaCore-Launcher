@@ -1849,6 +1849,41 @@
               </div>
             </div>
 
+            <!-- SECCIÓN 1B: SKINS HD (128x128+) -->
+            <div class="skin-section-card skin-hd-section-card">
+              <div class="skin-section-header">
+                <div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <h3 class="skin-section-title" data-i18n="wardrobe.hdTitle">Skins HD (128x128+)</h3>
+                    <span class="badge badge-hd-res">128×128 · 256×256 · 512×512+</span>
+                  </div>
+                  <p class="skin-section-subtitle" data-i18n="wardrobe.hdSubtitle">Alta resolución. No modifica tu cuenta oficial de Mojang (incompatible), pero es visible para otros usuarios de ShubaCore, launchers HD y mods como CustomSkinLoader.</p>
+                </div>
+                <span id="hd-skin-status-badge" class="badge badge-idle">Inactiva</span>
+              </div>
+
+              <div class="hd-skin-actions-row">
+                <button id="btn-apply-hd-skin" class="btn btn-primary btn-small" title="Aplicar Skin HD seleccionada (sin tocar Mojang)" disabled>
+                  <span data-i18n="wardrobe.hdApply">✨ Aplicar Skin HD</span>
+                </button>
+                <button id="btn-disable-hd-skin" class="btn btn-secondary btn-small" title="Desactivar Skin HD activa" style="display: none;">
+                  <span data-i18n="wardrobe.hdDisable">Desactivar HD</span>
+                </button>
+                <button id="btn-install-csl-mod" class="btn btn-secondary btn-small" title="Instala CustomSkinLoader en tu instancia actual para ver y mostrar skins HD en multijugador">
+                  <span data-i18n="wardrobe.hdInstallMod">🧩 Instalar Soporte HD (Mod)</span>
+                </button>
+              </div>
+
+              <div id="hd-saved-skins-grid" class="skins-grid-container">
+                <div id="card-upload-hd-skin" class="skin-grid-card skin-card-upload" title="Subir skin HD .PNG (128x128 o superior)">
+                  <div class="skin-card-upload-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </div>
+                  <span data-i18n="wardrobe.hdUpload">+ Subir Skin HD (.png)</span>
+                </div>
+              </div>
+            </div>
+
             <!-- SECCIÓN 2: SKINS POR DEFECTO DE MINECRAFT -->
             <div class="skin-section-card">
               <div class="skin-section-header">

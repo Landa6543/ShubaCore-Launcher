@@ -848,9 +848,10 @@ class LaunchManager {
         }
       } catch (_) {}
 
-      // Inyección automática del Resource Pack nativo ShubaSkinOverride antes de lanzar el juego
+      // Inyección automática del Resource Pack nativo ShubaSkinOverride y puente HD CustomSkinLoader antes de lanzar el juego
       try {
         const { getSkinManager } = require('../skins/SkinManager');
+        const { getHdSkinServer } = require('../skins/HdSkinServer');
         const skinMgr = getSkinManager();
         const playerName = auth?.name || (currentAccount && (currentAccount.username || currentAccount.name)) || 'Jugador';
         const mcVer = mcVersion || (activeProfile && activeProfile.mcVersion) || '1.21.1';
@@ -862,6 +863,16 @@ class LaunchManager {
         });
         if (skinRes && skinRes.applied) {
           logger.info(`[LaunchManager] ✅ Skin nativa inyectada para "${playerName}" en ${instancePath}`);
+        }
+
+        // Iniciar servidor local CustomSkinAPI para Skins HD (128x128+) y configurar CustomSkinLoader si hay modloader
+        const loaderLower = String(activeProfile?.loader || '').toLowerCase();
+        if (['fabric', 'forge', 'neoforge', 'quilt'].includes(loaderLower)) {
+          const hdServer = getHdSkinServer();
+          const hdBaseUrl = await hdServer.start().catch(() => null);
+          if (hdBaseUrl) {
+            skinMgr.configureCustomSkinLoader(instancePath, hdBaseUrl);
+          }
         }
       } catch (skinInjErr) {
         logger.warn(`[LaunchManager] Aviso al inyectar skin pack: ${skinInjErr.message}`);

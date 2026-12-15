@@ -2645,6 +2645,234 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // =======================================================
+  // SKINS HD (128x128+) - SIN MOJANG, COMPATIBLE SHUBACORE & CUSTOMSKINLOADER
+  // =======================================================
+  const hdSavedSkinsGrid = document.getElementById('hd-saved-skins-grid');
+  const cardUploadHdSkin = document.getElementById('card-upload-hd-skin');
+  const btnApplyHdSkin = document.getElementById('btn-apply-hd-skin');
+  const btnDisableHdSkin = document.getElementById('btn-disable-hd-skin');
+  const btnInstallCslMod = document.getElementById('btn-install-csl-mod');
+  const hdSkinStatusBadge = document.getElementById('hd-skin-status-badge');
+  let pendingHdSkinData = null;
+
+  function getImageDimensionsFromUrl(srcUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.naturalWidth || img.width, height: img.naturalHeight || img.height });
+      img.onerror = () => resolve(null);
+      img.src = srcUrl;
+    });
+  }
+
+  function renderHdSavedSkinsGrid() {
+    if (!hdSavedSkinsGrid) return;
+    hdSavedSkinsGrid.querySelectorAll('.skin-grid-card:not(#card-upload-hd-skin)').forEach((el) => el.remove());
+
+    let savedHd = [];
+    try {
+      savedHd = JSON.parse(localStorage.getItem('shuba_hd_saved_skins') || '[]');
+    } catch (_) { savedHd = []; }
+
+    savedHd.forEach((item, index) => {
+      const card = document.createElement('div');
+      card.className = 'skin-grid-card';
+      const resLabel = item.width && item.height ? `${item.width}×${item.height}` : 'HD';
+      card.title = `${item.name || 'Skin HD'} (${resLabel})`;
+      card.innerHTML = `
+        <img src="${item.dataUrl || 'https://mc-heads.net/avatar/Steve/48'}" class="skin-card-thumb-canvas" alt="HD Skin">
+        <span class="skin-card-name">${escapeHtml(item.name || 'Skin HD ' + (index + 1))}</span>
+        <span class="skin-card-badge" style="background: rgba(168, 85, 247, 0.22); color: #d8b4fe;">${escapeHtml(resLabel)}</span>
+      `;
+
+      if (item.dataUrl) {
+        skinFaceDataUrl(item.dataUrl).then((face) => {
+          const img = card.querySelector('img');
+          if (face && img) img.src = face;
+        }).catch(() => {});
+      }
+
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.skin-grid-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        if (item.model) setSkinModelType(item.model === 'slim' ? 'slim' : 'default');
+        const srcUrl = item.dataUrl || (item.filePath ? `file:///${item.filePath.replace(/\\/g, '/')}` : null);
+        if (srcUrl) {
+          loadSkinIn3DViewer(srcUrl);
+          renderSkinFaceToCanvas(srcUrl, vestidorFaceCanvas);
+          renderSkinBodyToCanvas(srcUrl, vestidorBodyCanvas);
+        }
+        pendingHdSkinData = {
+          name: item.name || 'Skin HD',
+          value: item.filePath || item.dataUrl || srcUrl,
+          dataUrl: item.dataUrl || srcUrl,
+          width: item.width,
+          height: item.height
+        };
+        if (btnApplyHdSkin) btnApplyHdSkin.disabled = false;
+        if (skinAppliedStatus) skinAppliedStatus.textContent = `Skin HD (${resLabel}) lista para aplicar (no afecta Mojang)`;
+      });
+
+      hdSavedSkinsGrid.appendChild(card);
+    });
+  }
+
+  async function refreshHdSkinStatus() {
+    if (!api.skins?.getHd) return;
+    try {
+      const activeUser = await getActivePlayerUsername();
+      const info = await api.skins.getHd(activeUser);
+      if (hdSkinStatusBadge) {
+        if (info && info.enabled && info.width) {
+          hdSkinStatusBadge.textContent = `Activa (${info.width}×${info.height})`;
+          hdSkinStatusBadge.className = 'badge badge-success';
+        } else {
+          hdSkinStatusBadge.textContent = 'Inactiva';
+          hdSkinStatusBadge.className = 'badge badge-idle';
+        }
+      }
+      if (btnDisableHdSkin) {
+        btnDisableHdSkin.style.display = (info && info.enabled) ? 'inline-flex' : 'none';
+      }
+    } catch (_) {}
+  }
+
+  if (cardUploadHdSkin) {
+    cardUploadHdSkin.addEventListener('click', async () => {
+      const res = await api.skins?.selectFile?.().catch(() => null);
+      if (!res || res.canceled || (!res.path && !res.dataUrl)) return;
+      const fileUrl = res.path ? `file:///${res.path.replace(/\\/g, '/')}` : null;
+      const srcUrl = res.dataUrl || fileUrl;
+      const dims = await getImageDimensionsFromUrl(srcUrl);
+      if (!dims || dims.width < 128 || dims.height < 64) {
+        alert(`La imagen seleccionada mide ${dims ? `${dims.width}×${dims.height}` : 'desconocido'}. Para Skins HD debes subir una textura de al menos 128×128 píxeles.`);
+        return;
+      }
+
+      const skinName = (res.name || safePath.basename(res.path) || 'Skin HD').replace(/\.png$/i, '');
+      const chosenModel = currentModelType === 'slim' ? 'slim' : 'default';
+
+      loadSkinIn3DViewer(srcUrl);
+      renderSkinFaceToCanvas(srcUrl, vestidorFaceCanvas);
+      renderSkinBodyToCanvas(srcUrl, vestidorBodyCanvas);
+
+      pendingHdSkinData = {
+        name: skinName,
+        filePath: res.path || null,
+        value: res.path || srcUrl,
+        dataUrl: srcUrl,
+        width: dims.width,
+        height: dims.height
+      };
+
+      try {
+        const list = JSON.parse(localStorage.getItem('shuba_hd_saved_skins') || '[]');
+        const entry = {
+          name: skinName,
+          filePath: res.path || null,
+          dataUrl: srcUrl,
+          width: dims.width,
+          height: dims.height,
+          model: chosenModel
+        };
+        const existingIdx = list.findIndex(s => s.name === skinName || (entry.filePath && s.filePath === entry.filePath));
+        if (existingIdx >= 0) list[existingIdx] = entry;
+        else list.unshift(entry);
+        if (list.length > 15) list.pop();
+        localStorage.setItem('shuba_hd_saved_skins', JSON.stringify(list));
+        renderHdSavedSkinsGrid();
+      } catch (_) {}
+
+      if (btnApplyHdSkin) btnApplyHdSkin.disabled = false;
+      if (skinAppliedStatus) skinAppliedStatus.textContent = `Skin HD (${dims.width}×${dims.height}) cargada — pulsa "Aplicar Skin HD"`;
+      appendLog(`[Skins HD] Textura HD "${skinName}" (${dims.width}×${dims.height}) lista para aplicar.`, 'info');
+    });
+  }
+
+  if (btnApplyHdSkin) {
+    btnApplyHdSkin.addEventListener('click', async () => {
+      if (!pendingHdSkinData || !api.skins?.setHdFromFile) return;
+      const activeUser = await getActivePlayerUsername();
+      btnApplyHdSkin.disabled = true;
+      const origHtml = btnApplyHdSkin.innerHTML;
+      btnApplyHdSkin.innerHTML = '<span>Aplicando HD...</span>';
+      try {
+        const chosenModel = currentModelType === 'slim' ? 'slim' : 'classic';
+        const res = await api.skins.setHdFromFile(activeUser, pendingHdSkinData.value || pendingHdSkinData.dataUrl, chosenModel);
+        if (!res || !res.success) {
+          throw new Error(res?.error || 'No se pudo aplicar la Skin HD.');
+        }
+
+        // Sincronizar con perfil social de ShubaCore (Supabase) para que otros usuarios de ShubaCore la vean — NUNCA con Mojang
+        try {
+          if (api.social?.updateProfile && res.dataUrl) {
+            api.social.updateProfile({ skinUrl: res.dataUrl }).catch(() => {});
+          }
+        } catch (_) {}
+
+        if (res.dataUrl) {
+          renderSkinFaceToCanvas(res.dataUrl, sidebarAvatarCanvas);
+          renderSkinFaceToCanvas(res.dataUrl, vestidorFaceCanvas);
+          renderSkinBodyToCanvas(res.dataUrl, vestidorBodyCanvas);
+          loadSkinIn3DViewer(res.dataUrl);
+        }
+        if (skinAppliedStatus) skinAppliedStatus.textContent = `Skin HD (${res.width}×${res.height}) activa (sin modificar Mojang)`;
+        appendLog(`[Skins HD] ¡Skin HD (${res.width}×${res.height}) aplicada para "${activeUser}"! Visible en ShubaCore y CustomSkinLoader sin tocar tu cuenta Mojang.`, 'success');
+        if (typeof showToast === 'function') {
+          showToast(`Skin HD (${res.width}×${res.height}) activada correctamente`, 'success');
+        }
+        await refreshHdSkinStatus();
+      } catch (err) {
+        appendLog(`[Skins HD Error] ${err.message}`, 'error');
+        alert(`Error al aplicar Skin HD: ${err.message}`);
+      } finally {
+        btnApplyHdSkin.disabled = false;
+        btnApplyHdSkin.innerHTML = origHtml;
+      }
+    });
+  }
+
+  if (btnDisableHdSkin) {
+    btnDisableHdSkin.addEventListener('click', async () => {
+      const activeUser = await getActivePlayerUsername();
+      await api.skins?.toggleHd?.({ enabled: false, username: activeUser });
+      await refreshHdSkinStatus();
+      if (skinAppliedStatus) skinAppliedStatus.textContent = 'Skin HD desactivada';
+      appendLog(`[Skins HD] Skin HD desactivada para "${activeUser}".`, 'info');
+    });
+  }
+
+  if (btnInstallCslMod) {
+    btnInstallCslMod.addEventListener('click', async () => {
+      btnInstallCslMod.disabled = true;
+      const origHtml = btnInstallCslMod.innerHTML;
+      btnInstallCslMod.innerHTML = '<span>Instalando CustomSkinLoader...</span>';
+      try {
+        const res = await api.skins?.installCslMod?.({
+          instancePath: currentActiveProfile?.instancePath,
+          mcVersion: currentActiveProfile?.mcVersion,
+          loader: currentActiveProfile?.loader
+        });
+        if (!res || !res.success) {
+          throw new Error(res?.error || 'No se pudo instalar CustomSkinLoader.');
+        }
+        appendLog(`[Skins HD] CustomSkinLoader (${res.version}) instalado para ${res.loader} ${res.mcVersion} y enlazado a ShubaCore HD.`, 'success');
+        if (typeof showToast === 'function') {
+          showToast(`Soporte HD (CustomSkinLoader ${res.version}) instalado en la instancia`, 'success');
+        }
+      } catch (err) {
+        appendLog(`[Skins HD Error] ${err.message}`, 'warn');
+        alert(err.message);
+      } finally {
+        btnInstallCslMod.disabled = false;
+        btnInstallCslMod.innerHTML = origHtml;
+      }
+    });
+  }
+
+  renderHdSavedSkinsGrid();
+  refreshHdSkinStatus();
+
+  // =======================================================
   // LOGS Y TERMINAL CON BUFFER ROTATIVO (2.000 LÍNEAS) Y BÚSQUEDA
   // =======================================================
   const MAX_CONSOLE_LOG_LINES = 2000;

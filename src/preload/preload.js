@@ -242,7 +242,12 @@ contextBridge.exposeInMainWorld('shubaCoreAPI', {
     getVanillaElytra: () => ipcRenderer.invoke('skins:get-vanilla-elytra'),
     remove: (username) => ipcRenderer.invoke('skins:remove', username),
     uploadToMojang: (mcAccessToken, skinData, variant) => ipcRenderer.invoke('skins:upload-to-mojang', { mcAccessToken, skinData, variant }),
-    setActiveCape: (capeId, mcAccessToken) => ipcRenderer.invoke('skins:set-active-cape', { capeId, mcAccessToken })
+    setActiveCape: (capeId, mcAccessToken) => ipcRenderer.invoke('skins:set-active-cape', { capeId, mcAccessToken }),
+    getHd: (username) => ipcRenderer.invoke('skins:get-hd', username),
+    setHdFromFile: (offlineUser, filePath, skinModel) => ipcRenderer.invoke('skins:set-hd-from-file', { offlineUser, filePath, skinModel }),
+    toggleHd: (enabled, username) => ipcRenderer.invoke('skins:toggle-hd', { enabled, username }),
+    removeHd: (username) => ipcRenderer.invoke('skins:remove-hd', username),
+    installCslMod: (options) => ipcRenderer.invoke('skins:install-csl-mod', options)
   },
 
   // ==========================================
