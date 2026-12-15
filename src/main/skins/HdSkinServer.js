@@ -18,6 +18,19 @@ class HdSkinServer {
     this.textureCache = new Map(); // hash -> Buffer
     this.remoteLookupCache = new Map(); // lowercase username -> { expiresAt, result }
     this.cacheTtlMs = 60 * 1000;
+    this.activePlayerUuid = null;
+    this.activePlayerName = null;
+    const { publicKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 1024,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
+    });
+    this.publicKeyPem = publicKey;
+  }
+
+  setActivePlayer(username, uuid) {
+    this.activePlayerName = username ? String(username).trim() : null;
+    this.activePlayerUuid = uuid ? String(uuid).replace(/-/g, '').toLowerCase() : null;
   }
 
   getBaseUrl() {
@@ -110,6 +123,81 @@ class HdSkinServer {
         if (reqPath === '/health') {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, port: this.port }));
+          return;
+        }
+
+        // Yggdrasil metadata root for authlib-injector (Vanilla HD Skin without mods)
+        if (reqPath === '/yggdrasil' || reqPath === '/yggdrasil/') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({
+            meta: {
+              serverName: 'ShubaCore HD Yggdrasil',
+              implementationName: 'shubacore-hd-bridge',
+              implementationVersion: '1.0.0',
+              'feature.non_email_login': true
+            },
+            skinDomains: ['127.0.0.1', 'localhost', '.minecraft.net', '.mojang.com'],
+            signaturePublickey: this.publicKeyPem
+          }));
+          return;
+        }
+
+        // Forward Mojang session join so online-mode servers keep working
+        if (reqPath === '/yggdrasil/sessionserver/session/minecraft/join') {
+          const chunks = [];
+          req.on('data', (c) => chunks.push(c));
+          req.on('end', async () => {
+            try {
+              const rawBody = Buffer.concat(chunks).toString('utf8');
+              const upRes = await fetch('https://sessionserver.mojang.com/session/minecraft/join', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: rawBody
+              });
+              const txt = await upRes.text();
+              res.writeHead(upRes.status, { 'Content-Type': upRes.headers.get('content-type') || 'application/json' });
+              res.end(txt);
+            } catch (_) {
+              res.writeHead(204);
+              res.end();
+            }
+          });
+          return;
+        }
+
+        if (reqPath === '/yggdrasil/sessionserver/session/minecraft/hasJoined') {
+          const qs = (req.url || '').includes('?') ? (req.url || '').slice((req.url || '').indexOf('?')) : '';
+          const upRes = await fetch(`https://sessionserver.mojang.com/session/minecraft/hasJoined${qs}`);
+          const txt = await upRes.text();
+          res.writeHead(upRes.status, { 'Content-Type': upRes.headers.get('content-type') || 'application/json' });
+          res.end(txt);
+          return;
+        }
+
+        // Yggdrasil profile lookup: strip Mojang SKIN for active HD player so Vanilla uses ShubaSkinOverride (128x128+)
+        if (reqPath.startsWith('/yggdrasil/sessionserver/session/minecraft/profile/')) {
+          const rawUuid = reqPath.replace('/yggdrasil/sessionserver/session/minecraft/profile/', '').replace(/-/g, '').toLowerCase();
+          if (this.activePlayerUuid && rawUuid === this.activePlayerUuid) {
+            try {
+              const { getSkinManager } = require('./SkinManager');
+              const hd = getSkinManager().getHdSkin(this.activePlayerName);
+              if (hd && hd.enabled) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({
+                  id: rawUuid,
+                  name: this.activePlayerName || 'Player',
+                  properties: []
+                }));
+                return;
+              }
+            } catch (_) {}
+          }
+          // Proxy all other players to Mojang sessionserver
+          const qs = (req.url || '').includes('?') ? (req.url || '').slice((req.url || '').indexOf('?')) : '';
+          const upRes = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${rawUuid}${qs}`);
+          const txt = await upRes.text();
+          res.writeHead(upRes.status, { 'Content-Type': upRes.headers.get('content-type') || 'application/json' });
+          res.end(txt);
           return;
         }
 

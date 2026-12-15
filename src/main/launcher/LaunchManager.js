@@ -631,7 +631,7 @@ class LaunchManager {
         return true;
       });
 
-      // Sistema oficial de Skins No-Premium estilo TLauncher (Ely.by / Authlib-Injector oficial v1.2.8)
+      // Sistema oficial de Skins No-Premium & Skins HD Vanilla sin mods (Authlib-Injector v1.2.8)
       const authlibInjectorPath = path.join(sharedRoot, 'runtime', 'authlib-injector.jar');
       const srcInjectorPath = path.join(__dirname, '..', 'runtime', 'authlib-injector.jar');
       if (!fs.existsSync(authlibInjectorPath) && fs.existsSync(srcInjectorPath)) {
@@ -641,7 +641,25 @@ class LaunchManager {
         } catch (_) {}
       }
 
-      if (fs.existsSync(authlibInjectorPath) && isOfflineAccount) {
+      let hdSkinEnabled = false;
+      try {
+        const { getSkinManager } = require('../skins/SkinManager');
+        const pName = auth?.name || (currentAccount && (currentAccount.username || currentAccount.name)) || 'Jugador';
+        const hdInfo = getSkinManager().getHdSkin(pName);
+        hdSkinEnabled = Boolean(hdInfo && hdInfo.enabled && hdInfo.buffer);
+      } catch (_) {}
+
+      if (fs.existsSync(authlibInjectorPath) && hdSkinEnabled) {
+        const { getHdSkinServer } = require('../skins/HdSkinServer');
+        const hdServer = getHdSkinServer();
+        const pName = auth?.name || (currentAccount && (currentAccount.username || currentAccount.name)) || 'Jugador';
+        hdServer.setActivePlayer(pName, auth?.uuid);
+        const hdBaseUrl = await hdServer.start().catch(() => null);
+        if (hdBaseUrl) {
+          cleanedJvmArgs.push(`-javaagent:${authlibInjectorPath}=${hdBaseUrl}yggdrasil`);
+          logger.info(`[LaunchManager] ⚡ Skin HD Vanilla sin mods activa vía Yggdrasil local (${hdBaseUrl}yggdrasil)`);
+        }
+      } else if (fs.existsSync(authlibInjectorPath) && isOfflineAccount) {
         cleanedJvmArgs.push(`-javaagent:${authlibInjectorPath}=https://account.ely.by/api/authlib-injector`);
         logger.info(`[LaunchManager] ⚡ Sistema de Skins No-Premium activo (Ely.by / Authlib-Injector): ${authlibInjectorPath}`);
       } else if (isOfflineAccount) {

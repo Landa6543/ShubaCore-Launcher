@@ -121,8 +121,12 @@ async function runTests() {
   const health = await httpGetJson(`${baseUrl}health`);
   assert.strictEqual(health.status, 200);
   assert.strictEqual(health.body.ok, true);
+  const ygg = await httpGetJson(`${baseUrl}yggdrasil`);
+  assert.strictEqual(ygg.status, 200);
+  assert.strictEqual(ygg.body.meta.serverName, 'ShubaCore HD Yggdrasil');
+  assert.ok(ygg.body.signaturePublickey);
   server.stop();
-  console.log(`  ✔ Servidor CustomSkinAPI verificado en ${baseUrl}.`);
+  console.log(`  ✔ Servidor CustomSkinAPI y Yggdrasil sin mods verificados en ${baseUrl}.`);
 
   fs.rmSync(testDir, { recursive: true, force: true });
   console.log('\n====================================================');
