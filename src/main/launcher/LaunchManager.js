@@ -124,8 +124,8 @@ const origStartMinecraft = Client.prototype.startMinecraft;
 Client.prototype.startMinecraft = function(launchArguments) {
   let finalArgs = Array.isArray(launchArguments) ? [...launchArguments] : [];
 
-  // 1. REQUISITO OBLIGATORIO: Prohibir cualquier -javaagent o skin-agent antes del spawn de javaw.exe
-  finalArgs = finalArgs.filter((arg) => typeof arg === 'string' && !arg.includes('-javaagent:') && !arg.includes('skin-agent') && !arg.includes('agent.jar'));
+  // 1. REQUISITO OBLIGATORIO: Prohibir skin-agent / controller-agent antes del spawn, pero permitir authlib-injector oficial
+  finalArgs = finalArgs.filter((arg) => typeof arg === 'string' && (arg.includes('authlib-injector') || (!arg.includes('-javaagent:') && !arg.includes('skin-agent') && !arg.includes('agent.jar'))));
 
   // 2. REQUISITO OBLIGATORIO: Descartar banderas --add-opens y --add-exports en Vanilla
   const isVanilla = this.options?.loader === 'vanilla' || (!this.options?.version?.custom && !this.options?.forge && this.options?.loader !== 'neoforge');
