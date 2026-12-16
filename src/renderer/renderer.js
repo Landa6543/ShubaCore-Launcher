@@ -2737,6 +2737,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (btnDisableHdSkin) {
         btnDisableHdSkin.style.display = (info && info.enabled) ? 'inline-flex' : 'none';
       }
+      if (info && info.enabled && info.skinModel) {
+        setSkinModelType(info.skinModel === 'slim' ? 'slim' : 'default');
+      }
     } catch (_) {}
   }
 

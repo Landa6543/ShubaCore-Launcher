@@ -272,8 +272,12 @@ class LaunchManager {
         const playerName = (auth && auth.name) || (currentAccount && (currentAccount.username || currentAccount.name)) || 'Jugador';
         try {
           const { getSkinManager } = require('../skins/SkinManager');
-          const skinInfo = getSkinManager().getCurrentSkinInfo(playerName);
-          skinModel = skinInfo?.skinModel || currentAccount?.skinModel || 'classic';
+          const skinMgr = getSkinManager();
+          const hdInfo = skinMgr.getHdSkin(playerName);
+          const skinInfo = skinMgr.getCurrentSkinInfo(playerName);
+          skinModel = (hdInfo && hdInfo.enabled && hdInfo.skinModel)
+            ? hdInfo.skinModel
+            : (skinInfo?.skinModel || currentAccount?.skinModel || 'classic');
         } catch (_) {
           skinModel = currentAccount?.skinModel || 'classic';
         }
