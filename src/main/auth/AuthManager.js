@@ -880,14 +880,33 @@ class AuthManager {
     if (!session.shubacoreAccount) {
       return { success: false, error: 'Inicia sesión en ShubaCore primero.' };
     }
-    const res = await this.supabaseManager.linkOffline(session.shubacoreAccount.id, offlineUsername);
-    if (!res.success) return res;
+    const cleanNick = String(offlineUsername || '').trim();
+    if (!cleanNick || cleanNick.length < 3) {
+      return { success: false, error: 'El nickname debe tener al menos 3 caracteres.' };
+    }
 
-    session.shubacoreAccount.offlineUsername = res.offlineUsername;
-    session.shubacoreAccount.offlineUuid = res.offlineUuid;
+    let finalNick = cleanNick;
+    let finalUuid = createOfflineProfile(cleanNick).uuid;
+
+    try {
+      const res = await this.supabaseManager.linkOffline(session.shubacoreAccount.id, cleanNick);
+      if (res && res.success) {
+        finalNick = res.offlineUsername || cleanNick;
+        finalUuid = res.offlineUuid || finalUuid;
+      } else if (res && res.error && !/fetch failed|ENOTFOUND|ETIMEDOUT|network/i.test(res.error)) {
+        return res;
+      } else {
+        logger.warn(`[AuthManager] Supabase no accesible al guardar nickname offline ("${cleanNick}"), aplicando en modo local.`);
+      }
+    } catch (netErr) {
+      logger.warn(`[AuthManager] Fallback local para linkShubaCoreOffline (${netErr.message}).`);
+    }
+
+    session.shubacoreAccount.offlineUsername = finalNick;
+    session.shubacoreAccount.offlineUuid = finalUuid;
     this._writeSessionFile(session);
 
-    return { success: true, user: session.shubacoreAccount };
+    return { success: true, user: session.shubacoreAccount, offlineFallback: true };
   }
 
   /**

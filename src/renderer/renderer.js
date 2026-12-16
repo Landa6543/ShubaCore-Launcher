@@ -710,7 +710,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // =======================================================
   const DEFAULT_STEVE_SKIN_URL = 'https://mc-heads.net/skin/Steve';
 
-  function renderSkinFaceToCanvas(imageSource, targetCanvas) {
+  function renderSkinFaceToCanvas(imageSource, targetCanvas, options = {}) {
     if (!targetCanvas) return;
     const ctx = targetCanvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
@@ -720,6 +720,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? imageSource.trim().replace(/^http:\/\/textures\.minecraft\.net/, 'https://textures.minecraft.net')
       : DEFAULT_STEVE_SKIN_URL;
 
+    const isCustomAvatar = Boolean(options?.isCustomAvatar) || /^data:image\/(jpeg|jpg|webp|gif)/i.test(src);
+
     const img = new Image();
     if (!src.startsWith('data:') && !src.startsWith('file:')) {
       img.crossOrigin = 'anonymous';
@@ -728,8 +730,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
       const w = targetCanvas.width;
       const h = targetCanvas.height;
-      // Si es una skin de Minecraft (64x64, 64x32 o HD 128x128, 256x256, 512x512, 1024x1024...), recortar la cara y overlay escalados
-      const isMinecraftSkin = img.width >= 64 && img.width % 64 === 0 && (img.height === img.width || img.height * 2 === img.width);
+      // Si es una skin de Minecraft (64x64, 64x32 o HD 128x128+) y NO es foto personalizada, recortar la cara y overlay
+      const isMinecraftSkin = !isCustomAvatar && img.width >= 64 && img.width % 64 === 0 && (img.height === img.width || img.height * 2 === img.width);
       if (isMinecraftSkin) {
         const k = img.width / 64;
         ctx.imageSmoothingEnabled = k > 1;
@@ -2387,9 +2389,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (skinPreviewLabel) skinPreviewLabel.textContent = item.name || 'Guardada';
         if (skinAppliedStatus) skinAppliedStatus.textContent = 'Skin guardada seleccionada (lista para aplicar)';
+        const hasDataUrl = Boolean(item.dataUrl || srcUrl);
         pendingSkinData = {
-          type: item.filePath ? 'file' : (item.mojangUser ? 'mojang' : 'dataUrl'),
-          value: item.filePath || item.mojangUser || item.dataUrl || srcUrl,
+          type: item.filePath ? 'file' : (hasDataUrl ? 'dataUrl' : (item.mojangUser ? 'mojang' : 'dataUrl')),
+          value: item.filePath || item.dataUrl || srcUrl || item.mojangUser,
           dataUrl: item.dataUrl || srcUrl,
           name: item.name
         };
@@ -2557,7 +2560,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (result && result.success) {
           appendLog(`[Skins] ¡Skin de ${activeUser} guardada y aplicada con éxito!`, 'success');
-          const finalSkin = result.skin?.dataUrl || result.dataUrl || pendingSkinData.dataUrl;
+          const savedPending = pendingSkinData;
+          const finalSkin = result.skin?.dataUrl || result.dataUrl || savedPending?.dataUrl;
           pendingSkinData = null;
           if (finalSkin) {
             renderSkinFaceToCanvas(finalSkin, sidebarAvatarCanvas);
@@ -2570,13 +2574,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           // Persistir en "Mis Skins" localmente para que aparezca en el grid inmediatamente
           try {
             const list = JSON.parse(localStorage.getItem('shuba_user_saved_skins') || '[]');
-            const skinName = pendingSkinData?.name || (pendingSkinData?.type === 'mojang' ? pendingSkinData.value : 'Custom');
+            const skinName = savedPending?.name || (savedPending?.type === 'mojang' ? savedPending.value : 'Custom');
             const newEntry = {
               name: skinName,
-              filePath: pendingSkinData?.type === 'file' && typeof pendingSkinData.value === 'string' && !pendingSkinData.value.startsWith('data:') && !pendingSkinData.value.startsWith('http') ? pendingSkinData.value : null,
+              filePath: savedPending?.type === 'file' && typeof savedPending.value === 'string' && !savedPending.value.startsWith('data:') && !savedPending.value.startsWith('http') ? savedPending.value : null,
               url: finalSkin,
               dataUrl: finalSkin,
-              mojangUser: pendingSkinData?.type === 'mojang' ? pendingSkinData.value : null,
+              mojangUser: savedPending?.type === 'mojang' ? savedPending.value : null,
               model: (result.skinModel || currentModelType) === 'slim' ? 'slim' : 'default'
             };
             const existingIdx = list.findIndex(s => s.name === skinName || (newEntry.filePath && s.filePath === newEntry.filePath));
@@ -2592,9 +2596,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.warn('[Skins] Error al registrar skin en Mis Skins:', listErr);
           }
 
-          // Sincronizar avatar/skin con perfil de ShubaCore en red social si está autenticado
+          // Sincronizar avatar/skin con perfil de ShubaCore solo si no tiene foto personalizada activa
           try {
-            if (api.social?.updateProfile && finalSkin) {
+            const hasCustomAvatar = localStorage.getItem('shuba_has_custom_avatar') === '1' || Boolean(myCustomAvatarDataUrl);
+            if (!hasCustomAvatar && api.social?.updateProfile && finalSkin) {
               api.social.updateProfile({ skinUrl: finalSkin }).catch(() => {});
             }
           } catch (_) {}
@@ -2850,9 +2855,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           throw new Error(res?.error || 'No se pudo aplicar la Skin HD.');
         }
 
-        // Sincronizar con perfil social de ShubaCore (Supabase) para que otros usuarios de ShubaCore la vean — NUNCA con Mojang
+        // Sincronizar con perfil social solo si el usuario no tiene foto personalizada activa
         try {
-          if (api.social?.updateProfile && res.dataUrl) {
+          const hasCustomAvatar = localStorage.getItem('shuba_has_custom_avatar') === '1' || Boolean(myCustomAvatarDataUrl);
+          if (!hasCustomAvatar && api.social?.updateProfile && res.dataUrl) {
             api.social.updateProfile({ skinUrl: res.dataUrl }).catch(() => {});
           }
         } catch (_) {}
@@ -10562,9 +10568,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const rawSrc = loadEvent.target.result;
         const tempImg = new Image();
         tempImg.onload = () => {
-          // Escalar la imagen a un máximo de 128x128 para optimizar almacenamiento
+          // Escalar la imagen a un máximo de 160x160 para optimizar almacenamiento sin confundirse con skin 128x128
           const offCanvas = document.createElement('canvas');
-          const maxDim = 128;
+          const maxDim = 160;
           let w = tempImg.width;
           let h = tempImg.height;
           if (w > h) {
@@ -10579,8 +10585,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           offCtx.drawImage(tempImg, 0, 0, w, h);
 
           myCustomAvatarDataUrl = offCanvas.toDataURL('image/jpeg', 0.88);
+          try { localStorage.setItem('shuba_has_custom_avatar', '1'); } catch (_) {}
           if (myProfileAvatarCanvas) {
-            renderSkinFaceToCanvas(myCustomAvatarDataUrl, myProfileAvatarCanvas);
+            renderSkinFaceToCanvas(myCustomAvatarDataUrl, myProfileAvatarCanvas, { isCustomAvatar: true });
           }
           if (myProfileAvatarLabel) {
             myProfileAvatarLabel.textContent = window.i18n?.t ? window.i18n.t('social.avatarCustom', 'Personalizado') : 'Personalizado';
@@ -10596,6 +10603,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnUseSkinAvatar) {
     btnUseSkinAvatar.addEventListener('click', async () => {
       myCustomAvatarDataUrl = ''; // Forzar volver a la cara de la skin oficial
+      try { localStorage.removeItem('shuba_has_custom_avatar'); } catch (_) {}
       const sess = await api.auth.getSavedSession().catch(() => null);
       const shubaAcc = sess?.shubacoreAccount || await api.auth.getShubaCoreAccount().catch(() => null);
       const skinName = shubaAcc?.username || 'Steve';
