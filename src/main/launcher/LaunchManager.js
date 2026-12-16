@@ -127,18 +127,31 @@ Client.prototype.startMinecraft = function(launchArguments) {
   // 1. REQUISITO OBLIGATORIO: Prohibir skin-agent / controller-agent antes del spawn, pero permitir authlib-injector y shuba-hd-agent
   finalArgs = finalArgs.filter((arg) => typeof arg === 'string' && (arg.includes('authlib-injector') || arg.includes('shuba-hd-agent') || (!arg.includes('-javaagent:') && !arg.includes('skin-agent') && !arg.includes('agent.jar'))));
 
-  // 2. REQUISITO OBLIGATORIO: Descartar banderas --add-opens y --add-exports en Vanilla
+  // 2. REQUISITO OBLIGATORIO: Descartar banderas --add-opens y --add-modules en Vanilla (permitir --add-exports=java.base/jdk.internal.misc=ALL-UNNAMED requerido por MC 26.x / Java 25)
   const isVanilla = this.options?.loader === 'vanilla' || (!this.options?.version?.custom && !this.options?.forge && this.options?.loader !== 'neoforge');
   if (isVanilla) {
     const cleaned = [];
     for (let i = 0; i < finalArgs.length; i++) {
       const arg = finalArgs[i];
       if (typeof arg === 'string') {
-        if (arg === '--add-opens' || arg === '--add-exports' || arg === '--add-modules') {
-          i++; // Omitir el valor asociado (ej: java.base/java.lang=ALL-UNNAMED)
+        if (arg === '--add-opens' || arg === '--add-modules') {
+          i++; // Omitir el valor asociado
           continue;
         }
-        if (arg.startsWith('--add-opens=') || arg.startsWith('--add-exports=') || arg.startsWith('--add-modules=')) {
+        if (arg === '--add-exports') {
+          const nextVal = finalArgs[i + 1];
+          if (typeof nextVal === 'string' && nextVal.includes('jdk.internal.misc')) {
+            cleaned.push(arg, nextVal);
+            i++;
+            continue;
+          }
+          i++;
+          continue;
+        }
+        if (arg.startsWith('--add-opens=') || arg.startsWith('--add-modules=')) {
+          continue;
+        }
+        if (arg.startsWith('--add-exports=') && !arg.includes('jdk.internal.misc')) {
           continue;
         }
       }
@@ -611,9 +624,19 @@ class LaunchManager {
         cleanedJvmArgs.push('-XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump');
       }
 
-      // Si la instancia es Vanilla, descartar todas las banderas --add-opens y --add-exports
+      // Si la instancia es Vanilla, descartar banderas --add-opens y --add-modules (preservar jdk.internal.misc para Java 25 / MC 26.x)
       if (isVanilla) {
-        cleanedJvmArgs = cleanedJvmArgs.filter((arg) => typeof arg === 'string' && !arg.startsWith('--add-opens') && !arg.startsWith('--add-exports') && !arg.startsWith('--add-modules'));
+        cleanedJvmArgs = cleanedJvmArgs.filter((arg) => typeof arg === 'string' && !arg.startsWith('--add-opens') && (!arg.startsWith('--add-exports') || arg.includes('jdk.internal.misc')) && !arg.startsWith('--add-modules'));
+      }
+
+      // Banderas oficiales de Mojang para MC 26.x / Java 25 (evita crash nativo 0xC0000005 en stack frames nativos SDL/OpenGL)
+      if (resolvedJavaMajor >= 25) {
+        if (!cleanedJvmArgs.some((a) => typeof a === 'string' && a.startsWith('-XX:StackShadowPages='))) {
+          cleanedJvmArgs.push('-XX:StackShadowPages=32');
+        }
+        if (!cleanedJvmArgs.some((a) => typeof a === 'string' && a.includes('jdk.internal.misc'))) {
+          cleanedJvmArgs.push('--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED');
+        }
       }
 
       // Filtrar flags exclusivas de JPMS / NeoForge (--module-path y ALL-MODULE-PATH) si el loader es Fabric, Quilt o Vanilla
