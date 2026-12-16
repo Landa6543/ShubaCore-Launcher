@@ -20,12 +20,13 @@ class HdSkinServer {
     this.cacheTtlMs = 60 * 1000;
     this.activePlayerUuid = null;
     this.activePlayerName = null;
-    const { publicKey } = crypto.generateKeyPairSync('rsa', {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
       modulusLength: 1024,
       publicKeyEncoding: { type: 'spki', format: 'pem' },
       privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
     });
     this.publicKeyPem = publicKey;
+    this.privateKeyPem = privateKey;
   }
 
   setActivePlayer(username, uuid) {
@@ -174,19 +175,41 @@ class HdSkinServer {
           return;
         }
 
-        // Yggdrasil profile lookup: strip Mojang SKIN for active HD player so Vanilla uses ShubaSkinOverride (128x128+)
+        // Yggdrasil profile lookup: serve signed HD skin texture + exact slim/classic model for Vanilla
         if (reqPath.startsWith('/yggdrasil/sessionserver/session/minecraft/profile/')) {
           const rawUuid = reqPath.replace('/yggdrasil/sessionserver/session/minecraft/profile/', '').replace(/-/g, '').toLowerCase();
           if (this.activePlayerUuid && rawUuid === this.activePlayerUuid) {
             try {
               const { getSkinManager } = require('./SkinManager');
               const hd = getSkinManager().getHdSkin(this.activePlayerName);
-              if (hd && hd.enabled) {
+              if (hd && hd.enabled && hd.buffer) {
+                const hash = this._storeTexture(hd.buffer);
+                const skinEntry = {
+                  url: `${this.getBaseUrl()}textures/${hash}`
+                };
+                if (hd.skinModel === 'slim') {
+                  skinEntry.metadata = { model: 'slim' };
+                }
+                const texturesObj = {
+                  timestamp: Date.now(),
+                  profileId: rawUuid,
+                  profileName: this.activePlayerName || 'Player',
+                  signatureRequired: true,
+                  textures: {
+                    SKIN: skinEntry
+                  }
+                };
+                const valueB64 = Buffer.from(JSON.stringify(texturesObj), 'utf8').toString('base64');
+                const signer = crypto.createSign('RSA-SHA1');
+                signer.update(valueB64);
+                const signature = signer.sign(this.privateKeyPem, 'base64');
                 res.writeHead(200, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({
                   id: rawUuid,
                   name: this.activePlayerName || 'Player',
-                  properties: []
+                  properties: [
+                    { name: 'textures', value: valueB64, signature }
+                  ]
                 }));
                 return;
               }

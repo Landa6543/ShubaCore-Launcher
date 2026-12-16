@@ -124,8 +124,8 @@ const origStartMinecraft = Client.prototype.startMinecraft;
 Client.prototype.startMinecraft = function(launchArguments) {
   let finalArgs = Array.isArray(launchArguments) ? [...launchArguments] : [];
 
-  // 1. REQUISITO OBLIGATORIO: Prohibir skin-agent / controller-agent antes del spawn, pero permitir authlib-injector oficial
-  finalArgs = finalArgs.filter((arg) => typeof arg === 'string' && (arg.includes('authlib-injector') || (!arg.includes('-javaagent:') && !arg.includes('skin-agent') && !arg.includes('agent.jar'))));
+  // 1. REQUISITO OBLIGATORIO: Prohibir skin-agent / controller-agent antes del spawn, pero permitir authlib-injector y shuba-hd-agent
+  finalArgs = finalArgs.filter((arg) => typeof arg === 'string' && (arg.includes('authlib-injector') || arg.includes('shuba-hd-agent') || (!arg.includes('-javaagent:') && !arg.includes('skin-agent') && !arg.includes('agent.jar'))));
 
   // 2. REQUISITO OBLIGATORIO: Descartar banderas --add-opens y --add-exports en Vanilla
   const isVanilla = this.options?.loader === 'vanilla' || (!this.options?.version?.custom && !this.options?.forge && this.options?.loader !== 'neoforge');
@@ -661,7 +661,18 @@ class LaunchManager {
         const hdBaseUrl = await hdServer.start().catch(() => null);
         if (hdBaseUrl) {
           cleanedJvmArgs.push(`-javaagent:${authlibInjectorPath}=${hdBaseUrl}yggdrasil`);
-          logger.info(`[LaunchManager] ⚡ Skin HD Vanilla sin mods activa vía Yggdrasil local (${hdBaseUrl}yggdrasil)`);
+          const hdAgentPath = path.join(sharedRoot, 'runtime', 'shuba-hd-agent.jar');
+          const srcHdAgentPath = path.join(__dirname, '..', 'runtime', 'shuba-hd-agent.jar');
+          if (fs.existsSync(srcHdAgentPath)) {
+            try {
+              fs.mkdirSync(path.dirname(hdAgentPath), { recursive: true });
+              fs.copyFileSync(srcHdAgentPath, hdAgentPath);
+            } catch (_) {}
+          }
+          if (fs.existsSync(hdAgentPath)) {
+            cleanedJvmArgs.push(`-javaagent:${hdAgentPath}`);
+          }
+          logger.info(`[LaunchManager] ⚡ Skin HD Vanilla sin mods activa vía Yggdrasil local + shuba-hd-agent (${hdBaseUrl}yggdrasil)`);
         }
       } else if (fs.existsSync(authlibInjectorPath) && isOfflineAccount) {
         cleanedJvmArgs.push(`-javaagent:${authlibInjectorPath}=https://account.ely.by/api/authlib-injector`);
