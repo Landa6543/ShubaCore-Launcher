@@ -2679,14 +2679,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     savedHd.forEach((item, index) => {
       const card = document.createElement('div');
-      card.className = 'skin-grid-card';
+      card.className = 'skin-grid-card skin-hd-card';
       const resLabel = item.width && item.height ? `${item.width}×${item.height}` : 'HD';
       card.title = `${item.name || 'Skin HD'} (${resLabel})`;
       card.innerHTML = `
+        <button type="button" class="skin-card-delete-btn" title="Eliminar esta Skin HD">✕</button>
         <img src="${item.dataUrl || 'https://mc-heads.net/avatar/Steve/48'}" class="skin-card-thumb-canvas" alt="HD Skin">
         <span class="skin-card-name">${escapeHtml(item.name || 'Skin HD ' + (index + 1))}</span>
         <span class="skin-card-badge" style="background: rgba(168, 85, 247, 0.22); color: #d8b4fe;">${escapeHtml(resLabel)}</span>
       `;
+
+      const delBtn = card.querySelector('.skin-card-delete-btn');
+      if (delBtn) {
+        delBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            const current = JSON.parse(localStorage.getItem('shuba_hd_saved_skins') || '[]');
+            const filtered = current.filter((_, idx) => idx !== index);
+            localStorage.setItem('shuba_hd_saved_skins', JSON.stringify(filtered));
+          } catch (_) {}
+          if (pendingHdSkinData && pendingHdSkinData.name === item.name) {
+            pendingHdSkinData = null;
+            if (btnApplyHdSkin) btnApplyHdSkin.disabled = true;
+          }
+          renderHdSavedSkinsGrid();
+          appendLog(`[Skins HD] Skin "${item.name || 'Skin HD'}" eliminada de la lista.`, 'info');
+        });
+      }
 
       if (item.dataUrl) {
         skinFaceDataUrl(item.dataUrl).then((face) => {
@@ -2699,7 +2719,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelectorAll('.skin-grid-card').forEach(c => c.classList.remove('active'));
         card.classList.add('active');
         if (item.model) setSkinModelType(item.model === 'slim' ? 'slim' : 'default');
-        const srcUrl = item.dataUrl || (item.filePath ? `file:///${item.filePath.replace(/\\/g, '/')}` : null);
+        const srcUrl = item.dataUrl || (item.filePath ? `file:///${item.filePath.replace(/\\/g, '/')}?t=${item.updatedAt || Date.now()}` : null);
         if (srcUrl) {
           loadSkinIn3DViewer(srcUrl);
           renderSkinFaceToCanvas(srcUrl, vestidorFaceCanvas);
@@ -2747,7 +2767,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cardUploadHdSkin.addEventListener('click', async () => {
       const res = await api.skins?.selectFile?.().catch(() => null);
       if (!res || res.canceled || (!res.path && !res.dataUrl)) return;
-      const fileUrl = res.path ? `file:///${res.path.replace(/\\/g, '/')}` : null;
+      const fileUrl = res.path ? `file:///${res.path.replace(/\\/g, '/')}?t=${Date.now()}` : null;
       const srcUrl = res.dataUrl || fileUrl;
       const dims = await getImageDimensionsFromUrl(srcUrl);
       if (!dims || dims.width < 128 || dims.height < 64) {
@@ -2771,6 +2791,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         height: dims.height
       };
 
+      let overwritten = false;
       try {
         const list = JSON.parse(localStorage.getItem('shuba_hd_saved_skins') || '[]');
         const entry = {
@@ -2779,19 +2800,39 @@ document.addEventListener('DOMContentLoaded', async () => {
           dataUrl: srcUrl,
           width: dims.width,
           height: dims.height,
-          model: chosenModel
+          model: chosenModel,
+          updatedAt: Date.now()
         };
-        const existingIdx = list.findIndex(s => s.name === skinName || (entry.filePath && s.filePath === entry.filePath));
-        if (existingIdx >= 0) list[existingIdx] = entry;
-        else list.unshift(entry);
+        const lowerName = skinName.toLowerCase();
+        const existingIdx = list.findIndex(s =>
+          (s.name && s.name.toLowerCase() === lowerName) ||
+          (entry.filePath && s.filePath === entry.filePath)
+        );
+        if (existingIdx >= 0) {
+          list.splice(existingIdx, 1);
+          overwritten = true;
+        }
+        list.unshift(entry);
         if (list.length > 15) list.pop();
         localStorage.setItem('shuba_hd_saved_skins', JSON.stringify(list));
         renderHdSavedSkinsGrid();
+        const firstCard = hdSavedSkinsGrid?.querySelector('.skin-hd-card');
+        if (firstCard) {
+          document.querySelectorAll('.skin-grid-card').forEach(c => c.classList.remove('active'));
+          firstCard.classList.add('active');
+        }
       } catch (_) {}
 
       if (btnApplyHdSkin) btnApplyHdSkin.disabled = false;
-      if (skinAppliedStatus) skinAppliedStatus.textContent = `Skin HD (${dims.width}×${dims.height}) cargada — pulsa "Aplicar Skin HD"`;
-      appendLog(`[Skins HD] Textura HD "${skinName}" (${dims.width}×${dims.height}) lista para aplicar.`, 'info');
+      if (skinAppliedStatus) {
+        skinAppliedStatus.textContent = overwritten
+          ? `Skin HD "${skinName}" sobrescrita (${dims.width}×${dims.height}) — pulsa "Aplicar Skin HD"`
+          : `Skin HD (${dims.width}×${dims.height}) cargada — pulsa "Aplicar Skin HD"`;
+      }
+      if (overwritten && typeof showToast === 'function') {
+        showToast(`Skin HD "${skinName}" sobrescrita y actualizada`, 'info');
+      }
+      appendLog(`[Skins HD] Textura HD "${skinName}" (${dims.width}×${dims.height})${overwritten ? ' sobrescrita' : ''} lista para aplicar.`, 'info');
     });
   }
 
