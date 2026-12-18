@@ -10738,6 +10738,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
           bannerBox.style.backgroundImage = `linear-gradient(135deg, ${savedAccent} 0%, #0f172a 100%)`;
         }
+        bannerBox.style.borderBottomColor = `${savedAccent}66`;
+      }
+      const profileCard = bannerBox?.closest('.card');
+      if (profileCard) {
+        profileCard.style.borderColor = `${savedAccent}55`;
+        profileCard.style.boxShadow = `0 0 24px ${savedAccent}1a`;
+      }
+      const avatarWrap = document.querySelector('.social-profile-avatar-overlap');
+      if (avatarWrap) {
+        avatarWrap.style.boxShadow = `0 0 0 2px ${savedAccent}88, 0 6px 18px rgba(0,0,0,0.45)`;
       }
       if (btnClearBanner) btnClearBanner.style.display = savedBanner ? 'inline-flex' : 'none';
       document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
@@ -10783,7 +10793,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
-      sw.addEventListener('click', () => {
+      sw.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const color = sw.getAttribute('data-color') || '#10b981';
         try { localStorage.setItem('shuba_my_profile_accent', color); } catch (_) {}
         applyMyProfileBannerUI();
