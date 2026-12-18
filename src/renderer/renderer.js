@@ -10787,8 +10787,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function applyAvatarFrameToWrap(wrapEl, frameId) {
     if (!wrapEl) return;
     wrapEl.classList.add('has-avatar-frame');
+    wrapEl.classList.remove('frame-active');
     wrapEl.querySelectorAll('.avatar-frame-overlay').forEach(el => el.remove());
     if (!frameId || frameId === 'none') return;
+    wrapEl.classList.add('frame-active');
 
     if (frameId === 'emerald' || frameId === 'amethyst') {
       const img = document.createElement('img');
