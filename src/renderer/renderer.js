@@ -11244,23 +11244,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isPrem = user.accountType === 'premium' || Boolean(user.msGamertag);
 
     const sess = await api.auth.getSavedSession().catch(() => null);
-    const myId = sess?.shubacoreAccount?.id;
+    const myId = sess?.shubacoreAccount?.id || sess?.microsoftAccount?.id;
     const myUsername = sess?.shubacoreAccount?.username?.toLowerCase();
-    const isMe = (myId && (user.id === myId || user.friendId === myId)) ||
-                 (myUsername && user.username?.toLowerCase() === myUsername);
+    const myMsUsername = sess?.microsoftAccount?.username?.toLowerCase();
+    const userLower = (user.username || '').toLowerCase();
+    const isMe = Boolean(
+      (myId && (user.id === myId || user.friendId === myId)) ||
+      (myUsername && userLower === myUsername) ||
+      (myMsUsername && userLower === myMsUsername)
+    );
     const isFriend = (cachedFriendsList || []).some(f => 
       (f.friendId && (f.friendId === user.id || f.friendId === user.friendId)) ||
       (f.username && user.username && f.username.toLowerCase() === user.username.toLowerCase())
     );
 
-    const userLower = (user.username || '').toLowerCase();
     const isOwner = userLower === 'landeralo' || userLower === 'landaalo' || userLower.includes('landeralo') || userLower.includes('landaalo') || userLower.includes('chubacorp') || userLower.includes('shubacorp') || (isMe && (sess?.shubacoreAccount?.username?.toLowerCase() === 'landeralo' || sess?.shubacoreAccount?.username?.toLowerCase() === 'landaalo' || sess?.microsoftAccount?.username?.toLowerCase() === 'landeralo'));
 
-    let equippedBadges = [];
+    let unlockedBadges = [];
     try {
       const allBadges = await api.badges.getAll();
-      const equippedIds = (await api.badges.getEquipped()) || [];
-      equippedBadges = allBadges.filter(b => equippedIds.includes(b.id));
+      unlockedBadges = (allBadges || []).filter(b => b.unlocked);
     } catch (_) {}
 
     const userBanner = user.bannerUrl || (isMe ? (localStorage.getItem('shuba_my_profile_banner') || '') : '');
@@ -11316,14 +11319,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           🏆 Insignias de Perfil ShubaCore
         </small>
         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-          ${isOwner ? `
+          ${isOwner && !(isMe && unlockedBadges.some(b => b.id === 'badge_owner_creator')) ? `
             <div class="profile-badge-pill" title="Fundador y Dueño Supremo de ShubaCore Network" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.2)); border: 1px solid rgba(245, 158, 11, 0.6); font-size: 11.5px; box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);">
               ${getBadgeIconHtml({ id: 'badge_owner_creator', tier: 'gold' }, 16)}
               <span style="font-weight: 800; font-size: 11.5px; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px;">Creador Supremo</span>
             </div>
           ` : ''}
 
-          ${isMe && equippedBadges.length > 0 ? equippedBadges.map(b => {
+          ${isMe && unlockedBadges.length > 0 ? unlockedBadges.map(b => {
             const tierColor = b.tier === 'diamond' ? '#38bdf8' : (b.tier === 'gold' ? '#f59e0b' : (b.tier === 'evolution' ? '#a78bfa' : '#10b981'));
             return `
               <div class="profile-badge-pill popout-clickable-badge" data-badge-id="${escapeHtml(b.id)}" title="${escapeHtml(b.isEvolving ? `${b.title} — Clic para ver nivel y etapas` : (b.description || b.title))}" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: ${tierColor}15; border: 1px solid ${tierColor}35; font-size: 11.5px; cursor: ${b.isEvolving ? 'pointer' : 'help'};">
@@ -11407,7 +11410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     userProfileModalBody.querySelectorAll('.popout-clickable-badge').forEach((el) => {
       const bid = el.getAttribute('data-badge-id');
-      const badgeObj = equippedBadges.find((x) => x.id === bid);
+      const badgeObj = unlockedBadges.find((x) => x.id === bid);
       if (badgeObj && badgeObj.isEvolving) {
         el.addEventListener('click', () => {
           if (typeof openBadgeEvolutionModal === 'function') openBadgeEvolutionModal(badgeObj);
