@@ -10718,7 +10718,92 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Banner y Color de Acento para Mi Perfil Social
+  // =======================================================
+  // ICONOS REALES DE MEDALLAS (CERO EMOJIS) Y MARCOS DE AVATAR (IA)
+  // =======================================================
+  function getBadgeIconHtml(b, size = 24) {
+    if (!b) return '';
+    const id = String(b.id || '');
+    const tier = String(b.tier || 'bronze');
+    const color = tier === 'diamond' ? '#38bdf8' : (tier === 'gold' ? '#f59e0b' : (tier === 'silver' ? '#cbd5e1' : (tier === 'evolution' ? '#a78bfa' : '#10b981')));
+
+    if (b.isEvolving && b.evolutionType) {
+      const stageLvl = b.currentStage?.level || 1;
+      const stageColors = ['#94a3b8', '#a3e635', '#22c55e', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#f43f5e', '#eab308'];
+      const sc = stageColors[Math.min(Math.max(stageLvl - 1, 0), 9)];
+      if (b.evolutionType === 'modpacks') {
+        return `<img src="assets/badges/badge_modpack.png" alt="Modpacks" style="width: ${size}px; height: ${size}px; object-fit: contain; mix-blend-mode: screen; flex-shrink: 0; border-radius: 4px;">`;
+      }
+      return getDiscordStageIconHtml(b.evolutionType, { level: stageLvl }, sc, true, size);
+    }
+
+    if (id.includes('owner') || id.includes('pioneer')) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 0 5px ${color}80);">
+          <path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18Z" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M4 20h16" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    if (id.includes('streak') || id.includes('flame')) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 0 5px ${color}80);">
+          <path d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.5 1 2.5 2 2.5s2-1 2-3c2.5 1.5 4 4 4 7a6 6 0 1 1-12 0c0-3.5 2.5-6.5 6-15Z" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    if (id.includes('night')) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 0 4px ${color}70);">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    if (id.includes('playtime')) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 0 5px ${color}70);">
+          <circle cx="12" cy="12" r="9" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="2"/>
+          <polyline points="12 7 12 12 15.5 14" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    if (id.includes('mod') || id.includes('pack')) {
+      return `<img src="assets/badges/badge_modpack.png" alt="Mod" style="width: ${size}px; height: ${size}px; object-fit: contain; mix-blend-mode: screen; flex-shrink: 0; border-radius: 4px;">`;
+    }
+
+    // Medalla escudo genérica limpia (cero emojis)
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; filter: drop-shadow(0 0 5px ${color}70);">
+        <path d="M12 2l7 3v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V5l7-3Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+        <polyline points="9 12 11 14 15 10" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `;
+  }
+
+  function applyAvatarFrameToWrap(wrapEl, frameId) {
+    if (!wrapEl) return;
+    wrapEl.classList.add('has-avatar-frame');
+    wrapEl.querySelectorAll('.avatar-frame-overlay').forEach(el => el.remove());
+    if (!frameId || frameId === 'none') return;
+
+    if (frameId === 'emerald' || frameId === 'amethyst') {
+      const img = document.createElement('img');
+      img.className = 'avatar-frame-overlay';
+      img.src = frameId === 'emerald' ? 'assets/frames/frame_emerald.png' : 'assets/frames/frame_amethyst.png';
+      img.alt = 'Marco';
+      wrapEl.appendChild(img);
+    } else if (frameId === 'gold' || frameId === 'diamond') {
+      const div = document.createElement('div');
+      div.className = `avatar-frame-overlay frame-${frameId}`;
+      wrapEl.appendChild(div);
+    }
+  }
+
+  // Banner, Marco de Avatar y Color de Acento para Mi Perfil Social
   (function initMyProfileBannerEditor() {
     const bannerBox = document.getElementById('my-profile-banner-box');
     const btnUploadBanner = document.getElementById('btn-upload-profile-banner');
@@ -10728,9 +10813,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     function applyMyProfileBannerUI() {
       let savedBanner = '';
       let savedAccent = '#10b981';
+      let savedFrame = 'none';
       try {
         savedBanner = localStorage.getItem('shuba_my_profile_banner') || '';
         savedAccent = localStorage.getItem('shuba_my_profile_accent') || '#10b981';
+        savedFrame = localStorage.getItem('shuba_my_profile_frame') || 'none';
       } catch (_) {}
       if (bannerBox) {
         if (savedBanner) {
@@ -10748,12 +10835,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       const avatarWrap = document.querySelector('.social-profile-avatar-overlap');
       if (avatarWrap) {
         avatarWrap.style.boxShadow = `0 0 0 2px ${savedAccent}88, 0 6px 18px rgba(0,0,0,0.45)`;
+        applyAvatarFrameToWrap(avatarWrap, savedFrame);
       }
       if (btnClearBanner) btnClearBanner.style.display = savedBanner ? 'inline-flex' : 'none';
       document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
         sw.classList.toggle('active', sw.getAttribute('data-color') === savedAccent);
       });
+      document.querySelectorAll('#my-profile-frame-selector .frame-pill').forEach((fp) => {
+        fp.classList.toggle('active', fp.getAttribute('data-frame') === savedFrame);
+      });
     }
+
+    document.querySelectorAll('#my-profile-frame-selector .frame-pill').forEach((fp) => {
+      fp.addEventListener('click', () => {
+        const frameId = fp.getAttribute('data-frame') || 'none';
+        try { localStorage.setItem('shuba_my_profile_frame', frameId); } catch (_) {}
+        applyMyProfileBannerUI();
+      });
+    });
 
     if (btnUploadBanner && inputBannerFile) {
       btnUploadBanner.addEventListener('click', () => inputBannerFile.click());
@@ -10846,9 +10945,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           `;
           pill.title = b.isEvolving ? `${b.title} (Haz clic para ver etapas evolutivas estilo Discord)` : b.description;
           pill.innerHTML = `
-            <span style="font-size: 15px;">${b.icon || '🏆'}</span>
+            ${getBadgeIconHtml(b, 18)}
             <span style="font-weight: 700; color: ${tierColor};">${escapeHtml(b.title)}</span>
-            ${b.isEvolving ? '<span style="font-size: 10px; opacity: 0.8;" title="Insignia Evolutiva">📈</span>' : ''}
             <button type="button" class="btn-unequip-badge" title="Desequipar" style="background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 0 0 0 4px; font-size: 11px; font-weight: bold;">✕</button>
           `;
 
@@ -10898,9 +10996,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           btn.title = b.description;
           btn.innerHTML = `
-            <span style="font-size: 14px;">${b.icon || '🏆'}</span>
+            ${getBadgeIconHtml(b, 16)}
             <span>${escapeHtml(b.title)}</span>
-            ${b.isEvolving ? '<span class="btn-inspect-evolution" style="font-size: 11px; padding: 1px 4px; border-radius: 4px; background: rgba(167, 139, 250, 0.25); color: #c4b5fd; margin-left: 2px;" title="Ver etapas evolutivas estilo Discord">📈</span>' : ''}
             <span class="badge-equip-action-tag" style="font-size: 10px; padding: 1px 4px; border-radius: 4px; background: ${isEquipped ? tierColor : 'rgba(255,255,255,0.06)'}; color: ${isEquipped ? '#000' : 'var(--text-dim)'}; font-weight: 700;">
               ${isEquipped ? '✓ EQUIPADA' : '+ EQUIPAR'}
             </span>
@@ -11219,7 +11316,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
           ${isOwner ? `
             <div class="profile-badge-pill" title="Fundador y Dueño Supremo de ShubaCore Network" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.2)); border: 1px solid rgba(245, 158, 11, 0.6); font-size: 11.5px; box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);">
-              <span style="font-size: 14px;">👑</span>
+              ${getBadgeIconHtml({ id: 'badge_owner_creator', tier: 'gold' }, 16)}
               <span style="font-weight: 800; font-size: 11.5px; color: #f59e0b; text-transform: uppercase; letter-spacing: 0.5px;">Creador Supremo</span>
             </div>
           ` : ''}
@@ -11228,24 +11325,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             const tierColor = b.tier === 'diamond' ? '#38bdf8' : (b.tier === 'gold' ? '#f59e0b' : (b.tier === 'evolution' ? '#a78bfa' : '#10b981'));
             return `
               <div class="profile-badge-pill" title="${escapeHtml(b.description || b.title)}" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: ${tierColor}15; border: 1px solid ${tierColor}35; font-size: 11.5px; cursor: help;">
-                <span style="font-size: 13px;">${b.icon || '🏆'}</span>
+                ${getBadgeIconHtml(b, 15)}
                 <span style="font-weight: 600; font-size: 11px; color: ${tierColor};">${escapeHtml(b.title)}</span>
               </div>
             `;
           }).join('') : `
-            <!-- Insignia Evolutiva de Antigüedad (Brote -> Árbol) -->
+            <!-- Insignia Evolutiva de Antigüedad (Estilo Discord con número) -->
             ${(() => {
               const userDate = user.createdAt || user.since || '2026-01-01';
               const daysSince = Math.max(1, Math.floor((Date.now() - new Date(userDate).getTime()) / (1000 * 60 * 60 * 24)));
-              let treeIcon = '🌱';
-              let treeLabel = 'Brote Recién Nacido (<1 mes)';
-              if (isOwner || daysSince >= 365) { treeIcon = '🌌'; treeLabel = 'Árbol Milenario Astral (1+ Año)'; }
-              else if (daysSince >= 180) { treeIcon = '🌲'; treeLabel = 'Roble Guardián (6+ Meses)'; }
-              else if (daysSince >= 90) { treeIcon = '🌳'; treeLabel = 'Árbol Maduro (3+ Meses)'; }
-              else if (daysSince >= 30) { treeIcon = '🌿'; treeLabel = 'Brote Joven (1+ Mes)'; }
+              let lvl = 1;
+              let treeLabel = 'Semilla (<1 mes)';
+              if (isOwner || daysSince >= 365) { lvl = 10; treeLabel = 'Primordial (1+ Año)'; }
+              else if (daysSince >= 180) { lvl = 6; treeLabel = 'Roble Guardián (6+ Meses)'; }
+              else if (daysSince >= 90) { lvl = 4; treeLabel = 'Árbol Maduro (3+ Meses)'; }
+              else if (daysSince >= 30) { lvl = 2; treeLabel = 'Brote Joven (1+ Mes)'; }
               return `
                 <div class="profile-badge-pill" title="Antigüedad ShubaCore: ${treeLabel} (${daysSince} días activa)" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11.5px; cursor: help;">
-                  <span style="font-size: 14px;">${treeIcon}</span>
+                  ${getBadgeIconHtml({ id: 'badge_evolution_tree', isEvolving: true, evolutionType: 'seniority', currentStage: { level: lvl } }, 16)}
                   <span style="font-weight: 600; font-size: 11px; color: #10b981;">${treeLabel}</span>
                 </div>
               `;
@@ -11299,6 +11396,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const canvas = document.getElementById('modal-profile-avatar');
     if (canvas) renderSkinFaceToCanvas(skinUrl, canvas);
+    const popoutAvatarWrap = document.querySelector('.discord-popout-avatar-wrap');
+    if (popoutAvatarWrap && isMe) {
+      try {
+        applyAvatarFrameToWrap(popoutAvatarWrap, localStorage.getItem('shuba_my_profile_frame') || 'none');
+      } catch (_) {}
+    }
 
     const btnClose = document.getElementById('btn-modal-close-profile');
     if (btnClose) {
@@ -14694,7 +14797,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           card.innerHTML = `
             <div>
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                <span style="font-size: 28px; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; background: ${tierColor}15; border-radius: 8px; border: 1px solid ${tierColor}30;">${b.icon || '🏆'}</span>
+                <span style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: ${tierColor}15; border-radius: 10px; border: 1px solid ${tierColor}30;">${getBadgeIconHtml(b, 28)}</span>
                 <span style="font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: ${tierColor}; padding: 3px 7px; border-radius: 4px; background: ${tierColor}15; border: 1px solid ${tierColor}35; letter-spacing: 0.3px;">
                   ${isUnlocked ? '✓ DESBLOQUEADO' : 'BLOQUEADO'}
                 </span>

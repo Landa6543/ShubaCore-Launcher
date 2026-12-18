@@ -1246,6 +1246,72 @@ select option, .select-input option, .catalog-select option, .dark-select option
 .discord-popout-status-dot.online { background: #10b981; }
 .discord-popout-status-dot.playing { background: #a78bfa; }
 
+/* Marcos de Avatar (IA & Vectoriales) */
+.avatar-frame-selector-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.frame-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.frame-pill:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
+}
+
+.frame-pill.active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.has-avatar-frame {
+  position: relative;
+}
+
+.avatar-frame-overlay {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  z-index: 3;
+  object-fit: cover;
+  border-radius: 12px;
+  mix-blend-mode: screen;
+}
+
+.avatar-frame-overlay.frame-gold {
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.65), inset 0 0 8px rgba(245, 158, 11, 0.45);
+  mix-blend-mode: normal;
+}
+
+.avatar-frame-overlay.frame-diamond {
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.7), inset 0 0 8px rgba(56, 189, 248, 0.45);
+  mix-blend-mode: normal;
+}
+
 .instance-card-header {
   display: flex;
   justify-content: space-between;
