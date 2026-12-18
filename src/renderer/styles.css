@@ -1280,35 +1280,42 @@ select option, .select-input option, .catalog-select option, .dark-select option
 
 .has-avatar-frame {
   position: relative;
+  overflow: visible !important;
+}
+
+.has-avatar-frame canvas {
+  border-radius: 10px;
+  position: relative;
+  z-index: 1;
 }
 
 .avatar-frame-overlay {
   position: absolute;
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
+  inset: -11px;
+  width: calc(100% + 22px);
+  height: calc(100% + 22px);
   pointer-events: none;
-  z-index: 3;
-  object-fit: cover;
-  border-radius: 12px;
+  z-index: 4;
+  object-fit: contain;
+  border-radius: 14px;
   mix-blend-mode: screen;
 }
 
 .avatar-frame-overlay.frame-gold {
-  inset: -3px;
-  width: calc(100% + 6px);
-  height: calc(100% + 6px);
-  border: 2.5px solid #f59e0b;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.65), inset 0 0 8px rgba(245, 158, 11, 0.45);
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  border: 3px solid #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.75), inset 0 0 8px rgba(245, 158, 11, 0.45);
   mix-blend-mode: normal;
 }
 
 .avatar-frame-overlay.frame-diamond {
-  inset: -3px;
-  width: calc(100% + 6px);
-  height: calc(100% + 6px);
-  border: 2.5px solid #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.7), inset 0 0 8px rgba(56, 189, 248, 0.45);
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  border: 3px solid #38bdf8;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.8), inset 0 0 8px rgba(56, 189, 248, 0.45);
   mix-blend-mode: normal;
 }
 

@@ -10922,7 +10922,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const equippedBadgesList = (badges || []).filter(b => equippedIds.includes(b.id));
 
       if (countBadge) {
-        countBadge.textContent = `${equippedBadgesList.length} / 5 Equipadas`;
+        countBadge.textContent = `${equippedBadgesList.length} Visibles`;
       }
 
       if (equippedBadgesList.length === 0) {
@@ -10999,7 +10999,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ${getBadgeIconHtml(b, 16)}
             <span>${escapeHtml(b.title)}</span>
             <span class="badge-equip-action-tag" style="font-size: 10px; padding: 1px 4px; border-radius: 4px; background: ${isEquipped ? tierColor : 'rgba(255,255,255,0.06)'}; color: ${isEquipped ? '#000' : 'var(--text-dim)'}; font-weight: 700;">
-              ${isEquipped ? '✓ EQUIPADA' : '+ EQUIPAR'}
+              ${isEquipped ? '✓ VISIBLE' : '+ MOSTRAR'}
             </span>
           `;
 
@@ -11324,7 +11324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           ${isMe && equippedBadges.length > 0 ? equippedBadges.map(b => {
             const tierColor = b.tier === 'diamond' ? '#38bdf8' : (b.tier === 'gold' ? '#f59e0b' : (b.tier === 'evolution' ? '#a78bfa' : '#10b981'));
             return `
-              <div class="profile-badge-pill" title="${escapeHtml(b.description || b.title)}" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: ${tierColor}15; border: 1px solid ${tierColor}35; font-size: 11.5px; cursor: help;">
+              <div class="profile-badge-pill popout-clickable-badge" data-badge-id="${escapeHtml(b.id)}" title="${escapeHtml(b.isEvolving ? `${b.title} — Clic para ver nivel y etapas` : (b.description || b.title))}" style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: ${tierColor}15; border: 1px solid ${tierColor}35; font-size: 11.5px; cursor: ${b.isEvolving ? 'pointer' : 'help'};">
                 ${getBadgeIconHtml(b, 15)}
                 <span style="font-weight: 600; font-size: 11px; color: ${tierColor};">${escapeHtml(b.title)}</span>
               </div>
@@ -11402,6 +11402,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         applyAvatarFrameToWrap(popoutAvatarWrap, localStorage.getItem('shuba_my_profile_frame') || 'none');
       } catch (_) {}
     }
+
+    userProfileModalBody.querySelectorAll('.popout-clickable-badge').forEach((el) => {
+      const bid = el.getAttribute('data-badge-id');
+      const badgeObj = equippedBadges.find((x) => x.id === bid);
+      if (badgeObj && badgeObj.isEvolving) {
+        el.addEventListener('click', () => {
+          if (typeof openBadgeEvolutionModal === 'function') openBadgeEvolutionModal(badgeObj);
+        });
+      }
+    });
 
     const btnClose = document.getElementById('btn-modal-close-profile');
     if (btnClose) {

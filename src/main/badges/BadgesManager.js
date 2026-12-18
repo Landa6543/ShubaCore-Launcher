@@ -547,32 +547,29 @@ class BadgesManager {
   }
 
   /**
-   * Guarda las insignias equipadas (máximo 5)
+   * Guarda las insignias visibles en el perfil (sin límite de 5)
    */
   setEquippedBadges(badgeIds) {
     try {
       if (!Array.isArray(badgeIds)) return { success: false, error: 'Lista inválida' };
-      const limited = badgeIds.slice(0, 5);
+      const limited = badgeIds.slice(0, 30);
       this.configManager.set('equippedBadges', limited);
-      logger.info(`[BadgesManager] Insignias equipadas: ${limited.join(', ')}`);
+      logger.info(`[BadgesManager] Insignias visibles: ${limited.join(', ')}`);
       return { success: true, equippedBadges: limited };
     } catch (err) {
-      logger.error('[BadgesManager] Error guardando insignias equipadas:', err);
+      logger.error('[BadgesManager] Error guardando insignias visibles:', err);
       return { success: false, error: err.message };
     }
   }
 
   /**
-   * Alterna equipar/desequipar una insignia
+   * Alterna mostrar/ocultar una insignia en el perfil
    */
   toggleEquipBadge(badgeId) {
     let equipped = this.getEquippedBadges();
     if (equipped.includes(badgeId)) {
       equipped = equipped.filter(id => id !== badgeId);
     } else {
-      if (equipped.length >= 5) {
-        return { success: false, error: 'Máximo 5 insignias equipadas simultáneamente.', equippedBadges: equipped };
-      }
       equipped.push(badgeId);
     }
     return this.setEquippedBadges(equipped);
