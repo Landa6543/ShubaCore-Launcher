@@ -1,29 +1,29 @@
 [
   {
-    "id": "shuba-124-release",
+    "id": "shuba-126-release",
     "tag": "LANZAMIENTO",
     "tag_en": "RELEASE",
     "badgeClass": "badge-primary",
-    "title": "¡ShubaCore Pro v1.2.4 ya está disponible!",
-    "title_en": "ShubaCore Pro v1.2.4 is now available!",
-    "date": "26 Nov 2026",
-    "date_en": "Nov 26, 2026",
+    "title": "¡ShubaCore Pro v1.2.6 ya está disponible!",
+    "title_en": "ShubaCore Pro v1.2.6 is now available!",
+    "date": "18 Dic 2026",
+    "date_en": "Dec 18, 2026",
     "author": "SHUBATECH Core Team",
-    "summary": "Actualización v1.2.4: Botones de Backup (Snapshots) visibles en el gestor de mods, auto-backup completo antes de actualizar, skin 3D en Discord RPC, Crash Doctor mejorado y soporte bilingüe completo.",
-    "summary_en": "Update v1.2.4: Visible Backup (Snapshots) buttons in the mod manager, automatic full backup before updating mods, 3D player skin in Discord RPC, improved Crash Doctor, and full bilingual support.",
+    "summary": "Actualización v1.2.6: Soporte nativo de Skins HD (128x128+) en Vanilla sin mods con modelo Alex/Steve, estabilidad en MC 26.3 / Java 25, mejoras en Perfil Social y botón Jugar fijo en modo ventana.",
+    "summary_en": "Update v1.2.6: Native HD Skins (128x128+) in modless Vanilla with Alex/Steve model support, MC 26.3 / Java 25 stability, Social Profile fixes, and pinned Play button in windowed mode.",
     "changelog": [
-      "Botones directos de Backup (Snapshots) en la barra de mods, cabecera de instancia y pestaña de Mundos",
-      "Auto-backup preventivo completo (mods, configs, options.txt y mundos) antes de actualizar mods en lote",
-      "Skin 3D del jugador en Discord Rich Presence y diagnóstico profundo de Mixins en Crash Doctor",
-      "Medallas evolutivas estilo Discord (ShubaBadges) y creación de instancias en Vanilla por defecto"
+      "Nuevo apartado de Skins HD (128x128, 256x256, 512x512+) compatible con Vanilla sin mods, CustomSkinLoader y launchers HD",
+      "Selección de modelo Delgado (Alex 3px) / Clásico (Steve 4px), botón eliminar y sobrescritura automática en Skins HD",
+      "Compatibilidad y estabilidad completa para Minecraft 26.3 / Java 25",
+      "Correcciones en foto personalizada de Mi Perfil Social, guardado de skins y botón JUGAR siempre visible en modo ventana"
     ],
     "changelog_en": [
-      "Direct Backup (Snapshots) buttons in the mods toolbar, instance header, and Worlds tab",
-      "Preventive full auto-backup (mods, configs, options.txt, and worlds) before batch-updating mods",
-      "3D player skin in Discord Rich Presence and deep Mixin diagnostics in Crash Doctor",
-      "Discord-style progressive badges (ShubaBadges) and Vanilla selected by default on new instances"
+      "New HD Skins section (128x128, 256x256, 512x512+) compatible with modless Vanilla, CustomSkinLoader, and HD launchers",
+      "Slim (Alex 3px) / Classic (Steve 4px) model support, delete button, and automatic overwrite for HD Skins",
+      "Full compatibility and stability for Minecraft 26.3 / Java 25",
+      "Fixes for custom Social Profile avatars, skin saving, and Play button always visible in windowed mode"
     ],
-    "link": "https://github.com/Landa6543/ShubaCore-Launcher/releases/tag/v1.2.4"
+    "link": "https://github.com/Landa6543/ShubaCore-Launcher/releases/tag/v1.2.6"
   },
   {
     "id": "shuba-mods-catalog",
@@ -32,19 +32,19 @@
     "badgeClass": "badge-success",
     "title": "Sincronizador y Mods Custom en GitHub Activos",
     "title_en": "GitHub Custom Mods & Sync Active",
-    "date": "26 Nov 2026",
-    "date_en": "Nov 26, 2026",
+    "date": "18 Dic 2026",
+    "date_en": "Dec 18, 2026",
     "author": "SHUBATECH",
-    "summary": "Explora, instala y sube mods privados o modpacks directamente desde Modrinth, CurseForge y Landa6543/ShubaCore-Mods con extracción automática de iconos y detección de actualizaciones.",
-    "summary_en": "Browse, install, and upload private mods or modpacks directly from Modrinth, CurseForge, and Landa6543/ShubaCore-Mods with automatic icon extraction and update detection.",
+    "summary": "Explora, instala y sube mods privados o modpacks directamente desde Modrinth, CurseForge y Landa6543/ShubaCore-Mods con copias de seguridad automáticas antes de actualizar.",
+    "summary_en": "Browse, install, and upload private mods or modpacks directly from Modrinth, CurseForge, and Landa6543/ShubaCore-Mods with automatic backups before updating.",
     "changelog": [
       "Catálogo unificado de Modrinth, CurseForge y repositorio privado ShubaCore-Mods",
-      "Detección de actualizaciones y respaldo automático previo con 1 clic",
+      "Botones visibles de Backup (Snapshots) y auto-backup completo (mods, configs y mundos) antes de actualizar",
       "Tabla optimizada con recorte inteligente de autor y descripción"
     ],
     "changelog_en": [
       "Unified catalog across Modrinth, CurseForge, and private ShubaCore-Mods repository",
-      "1-click update detection with automatic preventive backup",
+      "Visible Backup (Snapshots) buttons and full auto-backup (mods, configs, and worlds) before updating",
       "Optimized mods table with clean author and description truncation"
     ],
     "link": "https://github.com/Landa6543/ShubaCore-Mods"
