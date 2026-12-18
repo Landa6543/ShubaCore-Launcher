@@ -369,6 +369,8 @@ class ProfileManager {
       memoryMin: ramMin, // Compatibilidad hacia atrás
       memoryMax: ramMax, // Compatibilidad hacia atrás
       icon,
+      banner: (typeof rawObj.banner === 'string' && rawObj.banner.trim()) ? rawObj.banner.trim() : null,
+      accentColor: (typeof rawObj.accentColor === 'string' && /^#[0-9a-f]{3,8}$/i.test(rawObj.accentColor.trim())) ? rawObj.accentColor.trim() : null,
       customJvmArgs: rawObj.customJvmArgs || '',
       createdAt: rawObj.createdAt || new Date().toISOString(),
       lastPlayed: rawObj.lastPlayed || null,

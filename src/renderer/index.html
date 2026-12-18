@@ -1510,13 +1510,35 @@
             </div>
           </div>
 
-          <!-- Panel 5: Mi Perfil Social (Personalización, Bio, Modloader Fav, Playtime) -->
+          <!-- Panel 5: Mi Perfil Social (Personalización, Banner, Bio, Modloader Fav, Playtime) -->
           <div id="panel-social-profile" style="display: none; flex-direction: column; gap: 16px; max-width: 860px; width: 100%; margin: 0 auto;">
-            <div class="card" style="padding: 20px;">
-              <div style="display: flex; gap: 18px; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 18px; flex-wrap: wrap;">
+            <div class="card" style="padding: 0; overflow: hidden;">
+              <!-- BANNER ESTILO DISCORD DEL PERFIL DE USUARIO -->
+              <div id="my-profile-banner-box" class="social-profile-banner-box">
+                <div class="social-profile-banner-actions">
+                  <input type="file" id="input-profile-banner-file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;">
+                  <button id="btn-upload-profile-banner" type="button" class="btn btn-secondary btn-small" style="font-size: 11px; padding: 4px 10px; backdrop-filter: blur(8px); background: rgba(15, 23, 42, 0.72);">
+                    🖼️ Cambiar Banner
+                  </button>
+                  <button id="btn-clear-profile-banner" type="button" class="btn btn-secondary btn-small" style="font-size: 11px; padding: 4px 8px; display: none; backdrop-filter: blur(8px); background: rgba(15, 23, 42, 0.72);" title="Quitar banner">
+                    ✕
+                  </button>
+                </div>
+                <div id="my-profile-accent-swatches" class="accent-swatches-row social-banner-swatches">
+                  <button type="button" class="accent-swatch active" data-color="#10b981" title="Esmeralda" style="background: #10b981;"></button>
+                  <button type="button" class="accent-swatch" data-color="#8b5cf6" title="Amatista" style="background: #8b5cf6;"></button>
+                  <button type="button" class="accent-swatch" data-color="#06b6d4" title="Cian" style="background: #06b6d4;"></button>
+                  <button type="button" class="accent-swatch" data-color="#3b82f6" title="Azul" style="background: #3b82f6;"></button>
+                  <button type="button" class="accent-swatch" data-color="#ef4444" title="Carmesí" style="background: #ef4444;"></button>
+                  <button type="button" class="accent-swatch" data-color="#f59e0b" title="Ámbar" style="background: #f59e0b;"></button>
+                </div>
+              </div>
+
+              <div style="padding: 0 20px 20px 20px;">
+              <div style="display: flex; gap: 18px; align-items: flex-end; margin-top: -36px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 18px; flex-wrap: wrap; position: relative; z-index: 2;">
                 <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                  <div class="friend-avatar-wrap" style="width: 68px; height: 68px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
-                    <canvas id="my-profile-avatar-canvas" width="68" height="68"></canvas>
+                  <div class="friend-avatar-wrap social-profile-avatar-overlap" style="width: 76px; height: 76px; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); border: 4px solid var(--bg-surface, #141721); background: var(--bg-surface, #141721);">
+                    <canvas id="my-profile-avatar-canvas" width="76" height="76"></canvas>
                   </div>
                   <span id="my-profile-avatar-label" class="badge badge-idle" style="font-size: 10px;">Avatar</span>
                 </div>
@@ -1612,6 +1634,7 @@
                 <button id="btn-save-social-profile" class="btn btn-primary" style="margin-left: auto;">
                   <span data-i18n="social.saveProfile">Guardar Perfil Social</span>
                 </button>
+              </div>
               </div>
             </div>
           </div>
@@ -2871,6 +2894,31 @@
             <label for="input-edit-profile-name" style="display: block; font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;" data-i18n="modal.packName">Nombre del Modpack</label>
             <input type="text" id="input-edit-profile-name" class="text-input" placeholder="Nombre del perfil" data-i18n-placeholder="createProfile.namePlaceholder">
           </div>
+        </div>
+
+        <!-- BANNER Y COLOR DE ACENTO DE LA INSTANCIA -->
+        <div class="form-group" style="margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <label style="font-size: 12.5px; font-weight: 600; color: var(--text-primary);">Banner & Color de Acento</label>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="file" id="input-edit-profile-banner-file" accept="image/*" style="display: none;">
+              <button type="button" id="btn-upload-instance-banner" class="btn btn-secondary btn-small" style="font-size: 11px; padding: 3px 8px;">🖼️ Subir Banner</button>
+              <button type="button" id="btn-clear-instance-banner" class="btn btn-secondary btn-small" style="font-size: 11px; padding: 3px 8px; display: none;" title="Quitar banner">✕</button>
+            </div>
+          </div>
+          <div id="edit-profile-banner-preview" class="instance-edit-banner-preview">
+            <span id="edit-profile-banner-hint" style="font-size: 11px; color: rgba(255,255,255,0.65); text-shadow: 0 1px 3px rgba(0,0,0,0.8);">Sin banner personalizado</span>
+          </div>
+          <input type="hidden" id="input-edit-profile-banner" value="">
+          <div id="edit-profile-accent-swatches" class="accent-swatches-row" style="margin-top: 8px;">
+            <button type="button" class="accent-swatch active" data-color="" title="Por defecto" style="background: linear-gradient(135deg, #10b981, #059669);"></button>
+            <button type="button" class="accent-swatch" data-color="#8b5cf6" title="Amatista" style="background: #8b5cf6;"></button>
+            <button type="button" class="accent-swatch" data-color="#06b6d4" title="Cian" style="background: #06b6d4;"></button>
+            <button type="button" class="accent-swatch" data-color="#3b82f6" title="Azul" style="background: #3b82f6;"></button>
+            <button type="button" class="accent-swatch" data-color="#ef4444" title="Carmesí" style="background: #ef4444;"></button>
+            <button type="button" class="accent-swatch" data-color="#f59e0b" title="Ámbar" style="background: #f59e0b;"></button>
+          </div>
+          <input type="hidden" id="input-edit-profile-accent" value="">
         </div>
 
         <div class="form-group" style="margin-bottom: 14px;">

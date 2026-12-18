@@ -3146,8 +3146,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         const card = document.createElement('div');
         card.className = `instance-card ${isActive ? 'active' : ''}`;
         card.setAttribute('data-id', p.id);
+        if (p.accentColor) {
+          card.style.setProperty('--instance-accent', p.accentColor);
+          if (isActive) {
+            card.style.setProperty('border-color', p.accentColor, 'important');
+            card.style.setProperty('box-shadow', `0 0 0 1px ${p.accentColor}, 0 4px 16px ${p.accentColor}33`, 'important');
+          }
+        }
+        const bannerStripHtml = p.banner
+          ? `<div class="instance-card-banner-strip" style="background-image: url('${p.banner}');"></div>`
+          : '';
 
         card.innerHTML = `
+          ${bannerStripHtml}
           <div class="instance-card-header">
             <div class="instance-card-header-left">
               <img src="${pIcon}" class="instance-card-avatar" alt="Icono" onerror="this.onerror=null; this.src='assets/logo.png';">
@@ -3721,6 +3732,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       editProfileIconPreview.src = resolveInstanceIcon(currentIcon);
     }
 
+    const inputEditBanner = document.getElementById('input-edit-profile-banner');
+    const editBannerPreview = document.getElementById('edit-profile-banner-preview');
+    const editBannerHint = document.getElementById('edit-profile-banner-hint');
+    const btnClearInstanceBanner = document.getElementById('btn-clear-instance-banner');
+    const inputEditAccent = document.getElementById('input-edit-profile-accent');
+    const currentBanner = profile.banner || '';
+    const currentAccent = profile.accentColor || '';
+    if (inputEditBanner) inputEditBanner.value = currentBanner;
+    if (editBannerPreview) {
+      editBannerPreview.style.backgroundImage = currentBanner ? `url("${currentBanner}")` : '';
+    }
+    if (editBannerHint) editBannerHint.style.display = currentBanner ? 'none' : 'inline';
+    if (btnClearInstanceBanner) btnClearInstanceBanner.style.display = currentBanner ? 'inline-flex' : 'none';
+    if (inputEditAccent) inputEditAccent.value = currentAccent;
+    document.querySelectorAll('#edit-profile-accent-swatches .accent-swatch').forEach((sw) => {
+      sw.classList.toggle('active', (sw.getAttribute('data-color') || '') === currentAccent);
+    });
+
     if (selectEditProfileMc) {
       if (allCachedMcVersions && allCachedMcVersions.length > 0) {
         selectEditProfileMc.innerHTML = '';
@@ -4059,12 +4088,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnConfirmEditProfile.textContent = 'Guardando...';
 
     try {
+      const bannerVal = document.getElementById('input-edit-profile-banner')?.value?.trim() || null;
+      const accentVal = document.getElementById('input-edit-profile-accent')?.value?.trim() || null;
       const res = await api.profiles.update(id, {
         name,
         mcVersion,
         loader,
         loaderVersion: cleanLoaderVer,
         icon: (inputEditProfileIcon ? inputEditProfileIcon.value.trim() : '') || 'assets/logo.png',
+        banner: bannerVal,
+        accentColor: accentVal,
         javaSelection,
         javaPath,
         ramMin,
@@ -4087,6 +4120,65 @@ document.addEventListener('DOMContentLoaded', async () => {
       btnConfirmEditProfile.textContent = 'Guardar Cambios';
     }
   });
+
+  // Listeners de Banner y Color de Acento para Instancias
+  (function initInstanceBannerEditor() {
+    const btnUploadBanner = document.getElementById('btn-upload-instance-banner');
+    const btnClearBanner = document.getElementById('btn-clear-instance-banner');
+    const inputBannerFile = document.getElementById('input-edit-profile-banner-file');
+    const inputBannerVal = document.getElementById('input-edit-profile-banner');
+    const bannerPreview = document.getElementById('edit-profile-banner-preview');
+    const bannerHint = document.getElementById('edit-profile-banner-hint');
+    const inputAccentVal = document.getElementById('input-edit-profile-accent');
+
+    if (btnUploadBanner && inputBannerFile) {
+      btnUploadBanner.addEventListener('click', () => inputBannerFile.click());
+      inputBannerFile.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 640;
+            const maxH = 200;
+            const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            if (inputBannerVal) inputBannerVal.value = dataUrl;
+            if (bannerPreview) bannerPreview.style.backgroundImage = `url("${dataUrl}")`;
+            if (bannerHint) bannerHint.style.display = 'none';
+            if (btnClearBanner) btnClearBanner.style.display = 'inline-flex';
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        inputBannerFile.value = '';
+      });
+    }
+
+    if (btnClearBanner) {
+      btnClearBanner.addEventListener('click', () => {
+        if (inputBannerVal) inputBannerVal.value = '';
+        if (bannerPreview) bannerPreview.style.backgroundImage = '';
+        if (bannerHint) bannerHint.style.display = 'inline';
+        btnClearBanner.style.display = 'none';
+      });
+    }
+
+    document.querySelectorAll('#edit-profile-accent-swatches .accent-swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('#edit-profile-accent-swatches .accent-swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        if (inputAccentVal) inputAccentVal.value = sw.getAttribute('data-color') || '';
+      });
+    });
+  })();
 
   // =======================================================
   // CARGA DE VERSIONES OFICIALES DE MOJANG (26.X HASTA 1.0 + SNAPSHOTS)
@@ -4857,7 +4949,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const bannerBackdrop = document.getElementById('instance-banner-backdrop');
         if (bannerBackdrop) {
-          bannerBackdrop.style.backgroundImage = `url("${pIcon}")`;
+          if (currentActiveProfile.banner) {
+            bannerBackdrop.style.backgroundImage = `url("${currentActiveProfile.banner}")`;
+            bannerBackdrop.style.filter = 'blur(2px)';
+            bannerBackdrop.style.opacity = '0.38';
+          } else {
+            bannerBackdrop.style.backgroundImage = `url("${pIcon}")`;
+            bannerBackdrop.style.filter = 'blur(28px)';
+            bannerBackdrop.style.opacity = '0.18';
+          }
         }
       }
 
@@ -10618,6 +10718,81 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  // Banner y Color de Acento para Mi Perfil Social
+  (function initMyProfileBannerEditor() {
+    const bannerBox = document.getElementById('my-profile-banner-box');
+    const btnUploadBanner = document.getElementById('btn-upload-profile-banner');
+    const btnClearBanner = document.getElementById('btn-clear-profile-banner');
+    const inputBannerFile = document.getElementById('input-profile-banner-file');
+
+    function applyMyProfileBannerUI() {
+      let savedBanner = '';
+      let savedAccent = '#10b981';
+      try {
+        savedBanner = localStorage.getItem('shuba_my_profile_banner') || '';
+        savedAccent = localStorage.getItem('shuba_my_profile_accent') || '#10b981';
+      } catch (_) {}
+      if (bannerBox) {
+        if (savedBanner) {
+          bannerBox.style.backgroundImage = `url("${savedBanner}")`;
+        } else {
+          bannerBox.style.backgroundImage = `linear-gradient(135deg, ${savedAccent} 0%, #0f172a 100%)`;
+        }
+      }
+      if (btnClearBanner) btnClearBanner.style.display = savedBanner ? 'inline-flex' : 'none';
+      document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
+        sw.classList.toggle('active', sw.getAttribute('data-color') === savedAccent);
+      });
+    }
+
+    if (btnUploadBanner && inputBannerFile) {
+      btnUploadBanner.addEventListener('click', () => inputBannerFile.click());
+      inputBannerFile.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 720;
+            const maxH = 220;
+            const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            try { localStorage.setItem('shuba_my_profile_banner', dataUrl); } catch (_) {}
+            applyMyProfileBannerUI();
+            if (typeof showToast === 'function') showToast('Banner de perfil actualizado', 'success');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        inputBannerFile.value = '';
+      });
+    }
+
+    if (btnClearBanner) {
+      btnClearBanner.addEventListener('click', () => {
+        try { localStorage.removeItem('shuba_my_profile_banner'); } catch (_) {}
+        applyMyProfileBannerUI();
+      });
+    }
+
+    document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        const color = sw.getAttribute('data-color') || '#10b981';
+        try { localStorage.setItem('shuba_my_profile_accent', color); } catch (_) {}
+        applyMyProfileBannerUI();
+      });
+    });
+
+    applyMyProfileBannerUI();
+  })();
+
   async function renderMyProfileEquippedBadges() {
     const previewContainer = document.getElementById('my-profile-equipped-badges-preview');
     const availableContainer = document.getElementById('my-profile-available-badges-list');
@@ -10977,19 +11152,32 @@ document.addEventListener('DOMContentLoaded', async () => {
       equippedBadges = allBadges.filter(b => equippedIds.includes(b.id));
     } catch (_) {}
 
+    const userBanner = user.bannerUrl || (isMe ? (localStorage.getItem('shuba_my_profile_banner') || '') : '');
+    const userAccent = user.accentColor || (isMe ? (localStorage.getItem('shuba_my_profile_accent') || '#10b981') : '#10b981');
+    const popoutBannerStyle = userBanner
+      ? `background-image: url('${userBanner}');`
+      : `background: linear-gradient(135deg, ${userAccent} 0%, #0f172a 100%);`;
+    const isPlayingNow = user.status === 'playing' && Boolean(user.currentGame?.server);
+    const isOnlineNow = isPlayingNow || user.status === 'online';
+    const dotStatusClass = isPlayingNow ? 'playing' : (isOnlineNow ? 'online' : 'offline');
+
     userProfileModalBody.innerHTML = `
-      <div style="display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px;">
-        <div class="friend-avatar-wrap" style="width: 58px; height: 58px; flex-shrink: 0;">
-          <canvas id="modal-profile-avatar" width="58" height="58"></canvas>
+      <div class="discord-popout-banner" style="${popoutBannerStyle}"></div>
+      <div class="discord-popout-avatar-row">
+        <div class="discord-popout-avatar-wrap">
+          <canvas id="modal-profile-avatar" width="60" height="60"></canvas>
+          <span class="discord-popout-status-dot ${dotStatusClass}" title="${isPlayingNow ? 'Jugando' : (isOnlineNow ? 'En línea' : 'Desconectado')}"></span>
         </div>
-        <div style="overflow: hidden;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <strong style="font-size: 16px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(user.displayName || user.username)}</strong>
-            <span class="badge ${isPrem ? 'badge-success' : 'badge-offline'}">${isPrem ? 'PREMIUM' : 'SHUBA'}</span>
-            ${isOwner ? '<span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); font-size: 9.5px; font-weight: 800;">👑 DUEÑO</span>' : ''}
-          </div>
-          <span style="font-size: 12px; color: var(--text-dim);">@${escapeHtml(user.username)}</span>
+        <div style="display: flex; gap: 6px; align-items: center; padding-bottom: 4px;">
+          <span class="badge ${isPrem ? 'badge-success' : 'badge-offline'}">${isPrem ? 'PREMIUM' : 'SHUBA'}</span>
+          ${isOwner ? '<span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); font-size: 9.5px; font-weight: 800;">👑 DUEÑO</span>' : ''}
         </div>
+      </div>
+
+      <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+        <strong style="font-size: 17px; color: var(--text-primary); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(user.displayName || user.username)}</strong>
+        <span style="font-size: 12px; color: var(--text-dim);">@${escapeHtml(user.username)}</span>
+        ${user.bio ? `<p style="margin: 8px 0 0 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.4;">${escapeHtml(user.bio)}</p>` : ''}
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
