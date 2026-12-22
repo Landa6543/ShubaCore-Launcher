@@ -175,26 +175,6 @@
 
       <div class="sidebar-spacer"></div>
 
-      <!-- WIDGET DE SHUBA RADIO EN LA BARRA LATERAL -->
-      <div id="shuba-radio-widget" class="shuba-radio-widget" style="margin: 0 10px 10px 10px; padding: 7px 10px; background: rgba(13, 16, 22, 0.85); border: 1px solid var(--border); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-          <button id="btn-shuba-radio-toggle" class="btn-radio-play" style="width: 26px; height: 26px; border-radius: 50%; border: none; background: #10b981; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;" title="Reproducir / Pausar Shuba Radio">
-            <svg id="shuba-radio-play-icon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-            <svg id="shuba-radio-pause-icon" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="display: none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-          </button>
-          <div style="min-width: 0;">
-            <div id="shuba-radio-title" style="font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Shuba Radio</div>
-            <div id="shuba-radio-status" style="font-size: 9.5px; color: var(--text-dim);">Lofi Chill ☕</div>
-          </div>
-        </div>
-        <select id="select-shuba-radio-channel" class="select-input" style="font-size: 9.5px; padding: 2px 4px; height: 22px; max-width: 78px;" title="Cambiar Emisora">
-          <option value="lofi" selected>Lofi ☕</option>
-          <option value="calm">Calm 🌲</option>
-          <option value="synth">Synth 🌌</option>
-        </select>
-        <audio id="shuba-radio-audio" preload="none"></audio>
-      </div>
-
       <!-- Dock Inferior: Perfil Activo y Botón JUGAR -->
       <div class="sidebar-launch-dock">
         <div class="active-profile-dock-card">
@@ -1563,15 +1543,6 @@
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
                       <span data-i18n="social.useSkinAvatar">Usar Cara de mi Skin</span>
                     </button>
-                  </div>
-                  <!-- Selector de Marco de Avatar -->
-                  <div id="my-profile-frame-selector" class="avatar-frame-selector-row">
-                    <span style="font-size: 11px; color: var(--text-dim); font-weight: 600;">Marco:</span>
-                    <button type="button" class="frame-pill active" data-frame="none">Sin marco</button>
-                    <button type="button" class="frame-pill" data-frame="emerald">Esmeralda</button>
-                    <button type="button" class="frame-pill" data-frame="amethyst">Amatista</button>
-                    <button type="button" class="frame-pill" data-frame="gold">Oro Real</button>
-                    <button type="button" class="frame-pill" data-frame="diamond">Diamante</button>
                   </div>
                 </div>
               </div>

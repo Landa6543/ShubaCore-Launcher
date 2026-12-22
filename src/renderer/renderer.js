@@ -2889,7 +2889,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnDisableHdSkin) {
     btnDisableHdSkin.addEventListener('click', async () => {
       const activeUser = await getActivePlayerUsername();
-      await api.skins?.toggleHd?.({ enabled: false, username: activeUser });
+      await api.skins?.toggleHd?.(false, activeUser);
       await refreshHdSkinStatus();
       // Restaurar vista previa de la skin normal (local o de Mojang)
       try {
@@ -4288,22 +4288,17 @@ document.addEventListener('DOMContentLoaded', async () => {
           await updatePlayerBadge(savedSession.account, savedSession);
           await refreshMicrosoftAccountState();
           if (savedSession.isPremium) {
-            appendLog(`[Auth] Sesión Microsoft restaurada: "${savedSession.microsoftAccount.username}" (Premium)`, 'info');
+            const premName = savedSession.microsoftAccount?.username || savedSession.account?.name || savedSession.shubacoreAccount?.username || 'Premium';
+            appendLog(`[Auth] Sesión Microsoft restaurada: "${premName}" (Premium)`, 'info');
           } else {
-            appendLog(`[Auth] Sesión Offline restaurada: "${savedSession.offlineAccount?.username || 'Jugador'}"`, 'info');
+            const offName = savedSession.shubacoreAccount?.username || savedSession.offlineAccount?.username || savedSession.account?.name || 'Jugador';
+            appendLog(`[Auth] Sesión Offline restaurada: "${offName}"`, 'info');
           }
         } else {
-          const fallbackUser = (inputOfflineUser && inputOfflineUser.value.trim().length >= 3)
-            ? inputOfflineUser.value.trim()
-            : 'Jugador';
-          await handleOfflineLogin(fallbackUser);
+          appendLog('[Auth] No se encontró una sesión guardada previa.', 'info');
         }
       } catch (authInitErr) {
-        console.warn('Error al cargar sesión persistente:', authInitErr);
-        const fallbackUser = (inputOfflineUser && inputOfflineUser.value.trim().length >= 3)
-          ? inputOfflineUser.value.trim()
-          : 'Jugador';
-        await handleOfflineLogin(fallbackUser);
+        console.warn('Error al cargar sesión persistente (sin sobrescribir auth-session.json):', authInitErr);
       }
 
       await renderJavaRuntimes();
@@ -10801,21 +10796,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     `;
   }
 
-  function applyAvatarFrameToWrap(wrapEl, frameId) {
-    if (!wrapEl) return;
-    wrapEl.classList.add('has-avatar-frame');
-    wrapEl.classList.remove('frame-active');
-    wrapEl.querySelectorAll('.avatar-frame-overlay').forEach(el => el.remove());
-    if (!frameId || frameId === 'none') return;
-    if (!['emerald', 'amethyst', 'gold', 'diamond'].includes(frameId)) return;
-    wrapEl.classList.add('frame-active');
-
-    const div = document.createElement('div');
-    div.className = `avatar-frame-overlay frame-${frameId}`;
-    wrapEl.appendChild(div);
+  function applyGlobalAccentTheme(hex) {
+    const valid = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#10b981';
+    const r = parseInt(valid.slice(1, 3), 16);
+    const g = parseInt(valid.slice(3, 5), 16);
+    const b = parseInt(valid.slice(5, 7), 16);
+    const hover = `rgb(${Math.max(0, r - 18)}, ${Math.max(0, g - 18)}, ${Math.max(0, b - 18)})`;
+    const root = document.documentElement;
+    root.style.setProperty('--accent-emerald', valid);
+    root.style.setProperty('--accent-emerald-hover', hover);
+    root.style.setProperty('--accent-emerald-subtle', `rgba(${r}, ${g}, ${b}, 0.14)`);
+    root.style.setProperty('--border-focus', valid);
   }
 
-  // Banner, Marco de Avatar y Color de Acento para Mi Perfil Social
+  // Banner y Color de Acento Global (aplicado a toda la aplicación)
   (function initMyProfileBannerEditor() {
     const bannerBox = document.getElementById('my-profile-banner-box');
     const btnUploadBanner = document.getElementById('btn-upload-profile-banner');
@@ -10825,12 +10819,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     function applyMyProfileBannerUI() {
       let savedBanner = '';
       let savedAccent = '#10b981';
-      let savedFrame = 'none';
       try {
         savedBanner = localStorage.getItem('shuba_my_profile_banner') || '';
         savedAccent = localStorage.getItem('shuba_my_profile_accent') || '#10b981';
-        savedFrame = localStorage.getItem('shuba_my_profile_frame') || 'none';
       } catch (_) {}
+      applyGlobalAccentTheme(savedAccent);
       if (bannerBox) {
         if (savedBanner) {
           bannerBox.style.backgroundImage = `url("${savedBanner}")`;
@@ -10839,32 +10832,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         bannerBox.style.borderBottomColor = `${savedAccent}66`;
       }
-      const profileCard = bannerBox?.closest('.card');
-      if (profileCard) {
-        profileCard.style.borderColor = `${savedAccent}55`;
-        profileCard.style.boxShadow = `0 0 24px ${savedAccent}1a`;
-      }
-      const avatarWrap = document.querySelector('.social-profile-avatar-overlap');
-      if (avatarWrap) {
-        avatarWrap.style.boxShadow = `0 0 0 2px ${savedAccent}88, 0 6px 18px rgba(0,0,0,0.45)`;
-        applyAvatarFrameToWrap(avatarWrap, savedFrame);
-      }
       if (btnClearBanner) btnClearBanner.style.display = savedBanner ? 'inline-flex' : 'none';
       document.querySelectorAll('#my-profile-accent-swatches .accent-swatch').forEach((sw) => {
         sw.classList.toggle('active', sw.getAttribute('data-color') === savedAccent);
       });
-      document.querySelectorAll('#my-profile-frame-selector .frame-pill').forEach((fp) => {
-        fp.classList.toggle('active', fp.getAttribute('data-frame') === savedFrame);
-      });
     }
-
-    document.querySelectorAll('#my-profile-frame-selector .frame-pill').forEach((fp) => {
-      fp.addEventListener('click', () => {
-        const frameId = fp.getAttribute('data-frame') || 'none';
-        try { localStorage.setItem('shuba_my_profile_frame', frameId); } catch (_) {}
-        applyMyProfileBannerUI();
-      });
-    });
 
     if (btnUploadBanner && inputBannerFile) {
       btnUploadBanner.addEventListener('click', () => inputBannerFile.click());
@@ -11411,12 +11383,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const canvas = document.getElementById('modal-profile-avatar');
     if (canvas) renderSkinFaceToCanvas(skinUrl, canvas);
-    const popoutAvatarWrap = document.querySelector('.discord-popout-avatar-wrap');
-    if (popoutAvatarWrap && isMe) {
-      try {
-        applyAvatarFrameToWrap(popoutAvatarWrap, localStorage.getItem('shuba_my_profile_frame') || 'none');
-      } catch (_) {}
-    }
 
     userProfileModalBody.querySelectorAll('.popout-clickable-badge').forEach((el) => {
       const bid = el.getAttribute('data-badge-id');
@@ -14648,89 +14614,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ==========================================
-  // SHUBA RADIO (MINI REPRODUCTOR LOFI)
-  // ==========================================
-  function initShubaRadio() {
-    const audioElement = document.getElementById('shuba-radio-audio');
-    const btnToggle = document.getElementById('btn-shuba-radio-toggle');
-    const playIcon = document.getElementById('shuba-radio-play-icon');
-    const pauseIcon = document.getElementById('shuba-radio-pause-icon');
-    const statusText = document.getElementById('shuba-radio-status');
-    const selectChannel = document.getElementById('select-shuba-radio-channel');
-
-    if (!audioElement || !btnToggle) return;
-
-    const CHANNELS = {
-      lofi: { name: 'Lofi Chill ☕', url: 'https://streams.ilovemusic.de/iloveradio17.mp3' },
-      calm: { name: 'Minecraft Calm 🌲', url: 'https://stream.zeno.fm/f3wvbbqmdg8uv' },
-      synth: { name: 'Synthwave 🌌', url: 'https://streams.fluxfm.de/chillhop/mp3-320/audio/' }
-    };
-
-    let isPlaying = false;
-    audioElement.volume = 0.45;
-
-    function playRadio() {
-      const channelKey = selectChannel?.value || 'lofi';
-      const channel = CHANNELS[channelKey] || CHANNELS.lofi;
-      audioElement.src = channel.url;
-      audioElement.play().then(() => {
-        isPlaying = true;
-        if (playIcon) playIcon.style.display = 'none';
-        if (pauseIcon) pauseIcon.style.display = 'block';
-        if (statusText) {
-          statusText.textContent = `▶ ${channel.name}`;
-          statusText.style.color = '#10b981';
-        }
-        api.badges.unlock('radio_listener').catch(() => {});
-      }).catch(err => {
-        if (statusText) {
-          statusText.textContent = 'Error al conectar';
-          statusText.style.color = '#ef4444';
-        }
-      });
-    }
-
-    function pauseRadio() {
-      audioElement.pause();
-      isPlaying = false;
-      if (playIcon) playIcon.style.display = 'block';
-      if (pauseIcon) pauseIcon.style.display = 'none';
-      if (statusText) {
-        statusText.textContent = 'Pausada';
-        statusText.style.color = 'var(--text-dim)';
-      }
-    }
-
-    btnToggle.onclick = () => {
-      if (isPlaying) {
-        pauseRadio();
-      } else {
-        playRadio();
-      }
-    };
-
-    if (selectChannel) {
-      selectChannel.onchange = () => {
-        if (isPlaying) {
-          playRadio();
-        } else {
-          const channel = CHANNELS[selectChannel.value] || CHANNELS.lofi;
-          if (statusText) statusText.textContent = channel.name;
-        }
-      };
-    }
-
-    if (api.events && typeof api.events.on === 'function') {
-      api.events.on('launch:started', () => {
-        if (isPlaying) {
-          pauseRadio();
-          if (statusText) statusText.textContent = 'Pausada por juego';
-        }
-      });
-    }
-  }
-
-  // ==========================================
   // SHUBABADGES (MEDALLAS Y HITOS REALES)
   // ==========================================
   async function loadBadgesView() {
@@ -15044,7 +14927,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSnapshots();
     initWorldNotebook();
     initGraphicPresets();
-    initShubaRadio();
     initShubaBadges();
   } catch (initFeatErr) {
     console.warn('[SmartFeatures] Error inicializando características inteligentes:', initFeatErr);
