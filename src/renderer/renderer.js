@@ -2364,10 +2364,35 @@ document.addEventListener('DOMContentLoaded', async () => {
       card.className = 'skin-grid-card';
       card.title = `Skin guardada ${item.name || 'Custom'}`;
       card.innerHTML = `
+        ${!item.isAccountSkin ? '<button type="button" class="skin-card-delete-btn" title="Eliminar esta skin">✕</button>' : ''}
         <img src="${item.dataUrl || item.url || 'https://mc-heads.net/avatar/Steve/48'}" class="skin-card-thumb-canvas" alt="Skin" onerror="this.onerror=null; this.src='https://mc-heads.net/avatar/Steve/48';">
         <span class="skin-card-name">${escapeHtml(item.name || 'Skin ' + (index + 1))}</span>
         <span class="skin-card-badge">${item.model === 'slim' ? 'Delgado' : 'Clásico'}</span>
       `;
+
+      const delBtn = card.querySelector('.skin-card-delete-btn');
+      if (delBtn) {
+        delBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            const current = JSON.parse(localStorage.getItem('shuba_user_saved_skins') || '[]');
+            const storageIdx = current.findIndex(s =>
+              (item.filePath && s.filePath === item.filePath) ||
+              (s.name === item.name && (s.dataUrl || s.url) === (item.dataUrl || item.url))
+            );
+            if (storageIdx >= 0) {
+              current.splice(storageIdx, 1);
+              localStorage.setItem('shuba_user_saved_skins', JSON.stringify(current));
+            }
+          } catch (_) {}
+          if (pendingSkinData && pendingSkinData.name === item.name) {
+            pendingSkinData = null;
+          }
+          renderUserSavedSkinsGrid();
+          appendLog(`[Skins] Skin "${item.name || 'Custom'}" eliminada de Mis Skins.`, 'info');
+        });
+      }
 
       // Miniatura recortada de la cara para que no se vea la textura plana desplegada
       if (item.dataUrl || item.url) {
@@ -3161,7 +3186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           : (window.i18n?.t ? window.i18n.t('card.mods', 'Mods') : 'Mods');
 
         const card = document.createElement('div');
-        card.className = `instance-card ${isActive ? 'active' : ''}`;
+        card.className = `instance-card ${isActive ? 'active' : ''} ${p.banner ? 'has-card-banner' : ''}`;
         card.setAttribute('data-id', p.id);
         if (p.accentColor) {
           card.style.setProperty('--instance-accent', p.accentColor);
