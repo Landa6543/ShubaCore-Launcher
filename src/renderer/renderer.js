@@ -3249,12 +3249,43 @@ document.addEventListener('DOMContentLoaded', async () => {
           </div>
         `;
 
-        // 1-Clic en la tarjeta para seleccionar la instancia inmediatamente
-        card.addEventListener('click', async (e) => {
-          if (p.id !== activeId) {
-            await api.profiles.setActive(p.id);
-            await loadProfiles();
+        // 1-Clic optimista en la tarjeta: cambio instantáneo sin reconstruir el DOM
+        card.addEventListener('click', () => {
+          if (currentActiveProfile?.id === p.id) return;
+          currentActiveProfile = p;
+
+          // Actualizar clases y estilos activos de inmediato
+          profilesGrid.querySelectorAll('.instance-card').forEach((c) => {
+            const isTarget = c.getAttribute('data-id') === p.id;
+            c.classList.toggle('active', isTarget);
+            if (!isTarget) {
+              c.style.removeProperty('border-color');
+              c.style.removeProperty('box-shadow');
+            } else if (p.accentColor) {
+              c.style.setProperty('border-color', p.accentColor, 'important');
+              c.style.setProperty('box-shadow', `0 0 0 1px ${p.accentColor}, 0 4px 16px ${p.accentColor}33`, 'important');
+            }
+          });
+
+          // Actualizar dock lateral al instante
+          if (activeProfileName) activeProfileName.textContent = p.name;
+          const activeDockIcon = document.getElementById('active-profile-dock-icon');
+          if (activeDockIcon) {
+            activeDockIcon.src = resolveInstanceIcon(p.icon, p.iconUrl, p);
           }
+          if (activeProfileBadge) {
+            activeProfileBadge.innerHTML = getLoaderBadge(p.loader, 14);
+            activeProfileBadge.className = 'active-profile-badge-wrap';
+          }
+          if (activeProfileMc) activeProfileMc.textContent = p.mcVersion;
+          if (activeProfileLoaderVer) activeProfileLoaderVer.textContent = (p.loaderVersion || '').split(' ')[0].trim();
+          if (activeProfileFolder) activeProfileFolder.textContent = `instances/${p.id}`;
+          if (installedModsInstanceName) installedModsInstanceName.textContent = p.name;
+          if (inputMinRam) inputMinRam.value = p.ramMin || p.memoryMin || '2G';
+          if (inputMaxRam) inputMaxRam.value = p.ramMax || p.memoryMax || '8G';
+
+          // Persistir en disco en segundo plano sin bloquear la UI
+          api.profiles.setActive(p.id).catch(() => {});
         });
 
         profilesGrid.appendChild(card);
@@ -14946,6 +14977,123 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // Paleta de Comandos Rápida (Ctrl+K)
+  function initQuickCommandPalette() {
+    let overlay = null;
+    let selectedIndex = 0;
+    let currentItems = [];
+
+    function getItems(query) {
+      const q = String(query || '').trim().toLowerCase();
+      const items = [
+        { label: 'Jugar instancia activa', tag: 'Acción', run: () => { if (btnLaunch && !btnLaunch.disabled) btnLaunch.click(); } },
+        { label: 'Instancias', tag: 'Vista', run: () => switchMainView('profiles') },
+        { label: 'Explorar Catálogo', tag: 'Vista', run: () => switchMainView('catalog') },
+        { label: 'Gestor de Instancia / Mods', tag: 'Vista', run: () => switchMainView('mods') },
+        { label: 'Mis Servidores', tag: 'Vista', run: () => switchMainView('servers') },
+        { label: 'Amigos & Social', tag: 'Vista', run: () => switchMainView('social') },
+        { label: 'ShubaBadges', tag: 'Vista', run: () => switchMainView('badges') },
+        { label: 'Capturas', tag: 'Vista', run: () => switchMainView('screenshots') },
+        { label: 'Vestidor de Skins', tag: 'Vista', run: () => switchMainView('skins') },
+        { label: 'Configurar Mando', tag: 'Vista', run: () => switchMainView('controller') },
+        { label: 'Java y Ajustes', tag: 'Vista', run: () => switchMainView('settings') },
+        { label: 'Consola & Logs', tag: 'Vista', run: () => switchMainView('console') },
+      ];
+      (profilesCache || []).forEach((p) => {
+        items.push({
+          label: `Instancia: ${p.name}`,
+          tag: `${p.mcVersion || ''} · ${p.loader || 'Vanilla'}`,
+          run: () => {
+            api.profiles.setActive(p.id).then(() => loadProfiles()).catch(() => {});
+            switchMainView('profiles');
+          }
+        });
+      });
+      if (!q) return items;
+      return items.filter((it) => it.label.toLowerCase().includes(q) || it.tag.toLowerCase().includes(q));
+    }
+
+    function closePalette() {
+      if (overlay) {
+        overlay.remove();
+        overlay = null;
+      }
+    }
+
+    function openPalette() {
+      if (overlay) {
+        closePalette();
+        return;
+      }
+      overlay = document.createElement('div');
+      overlay.className = 'shuba-cmd-overlay';
+      overlay.innerHTML = `
+        <div class="shuba-cmd-box">
+          <input type="text" class="shuba-cmd-input" placeholder="Buscar instancia, vista o acción..." autofocus />
+          <div class="shuba-cmd-list"></div>
+          <div class="shuba-cmd-hint">
+            <span>↑↓ navegar · Enter abrir</span>
+            <span>Esc cerrar</span>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const input = overlay.querySelector('.shuba-cmd-input');
+      const listEl = overlay.querySelector('.shuba-cmd-list');
+
+      function renderList() {
+        currentItems = getItems(input.value);
+        if (selectedIndex >= currentItems.length) selectedIndex = 0;
+        if (selectedIndex < 0) selectedIndex = Math.max(0, currentItems.length - 1);
+        listEl.innerHTML = currentItems.length
+          ? currentItems.map((it, i) => `
+              <div class="shuba-cmd-item ${i === selectedIndex ? 'selected' : ''}" data-idx="${i}">
+                <span>${escapeHtml(it.label)}</span>
+                <small>${escapeHtml(it.tag)}</small>
+              </div>
+            `).join('')
+          : '<div style="padding: 14px; text-align: center; color: var(--text-dim); font-size: 12.5px;">Sin resultados</div>';
+        listEl.querySelectorAll('.shuba-cmd-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-idx'));
+            const item = currentItems[idx];
+            closePalette();
+            if (item && item.run) item.run();
+          });
+        });
+      }
+
+      input.addEventListener('input', () => { selectedIndex = 0; renderList(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); selectedIndex++; renderList(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); selectedIndex--; renderList(); }
+        else if (e.key === 'Enter') {
+          e.preventDefault();
+          const item = currentItems[selectedIndex];
+          closePalette();
+          if (item && item.run) item.run();
+        }
+      });
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closePalette();
+      });
+
+      selectedIndex = 0;
+      renderList();
+      setTimeout(() => input.focus(), 10);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openPalette();
+      } else if (e.key === 'Escape' && overlay) {
+        closePalette();
+      }
+    });
+  }
+
   // Inicializar todas las nuevas herramientas inteligentes
   try {
     initCrashDoctor();
@@ -14953,6 +15101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initWorldNotebook();
     initGraphicPresets();
     initShubaBadges();
+    initQuickCommandPalette();
   } catch (initFeatErr) {
     console.warn('[SmartFeatures] Error inicializando características inteligentes:', initFeatErr);
   }

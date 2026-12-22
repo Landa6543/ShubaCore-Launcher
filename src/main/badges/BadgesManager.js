@@ -236,14 +236,6 @@ const BADGE_DEFINITIONS = [
     title: 'Viajero en el Tiempo',
     description: 'Crea un Punto de Restauración (Snapshot) para blindar tu instancia.',
     icon: '📸'
-  },
-  {
-    id: 'radio_listener',
-    category: 'fun',
-    tier: 'bronze',
-    title: 'Sinfonía Shuba',
-    description: 'Disfruta de la Shuba Radio mientras configuras tu launcher.',
-    icon: '📻'
   }
 ];
 
