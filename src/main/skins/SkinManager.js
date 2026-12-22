@@ -447,7 +447,7 @@ class SkinManager {
       ? forcedModel
       : (prevConfig.skinModel === 'slim' ? 'slim' : (mojangInfo.skinModel || 'classic'));
 
-    // Persistir metadatos en config.json
+    // Persistir metadatos en config.json y desactivar Skin HD automáticamente
     const skinConfig = {
       skinSource: 'premium_clone',
       clonedUuid: mojangInfo.formattedUuid,
@@ -457,6 +457,7 @@ class SkinManager {
       updatedAt: new Date().toISOString()
     };
     this.configManager.set('skin', skinConfig);
+    try { this.setHdSkinEnabled(false, cleanOffline); } catch (_) {}
 
     try {
       const authConfig = this.configManager.get('auth') || {};
@@ -547,6 +548,7 @@ class SkinManager {
       updatedAt: new Date().toISOString()
     };
     this.configManager.set('skin', skinConfig);
+    try { this.setHdSkinEnabled(false, cleanOffline); } catch (_) {}
 
     try {
       const authConfig = this.configManager.get('auth') || {};
@@ -779,7 +781,7 @@ class SkinManager {
     } catch (_) {}
 
     return {
-      enabled: hdConfig.enabled !== false && Boolean(buffer),
+      enabled: hdConfig.enabled === true && Boolean(buffer),
       username: hdConfig.username || username,
       skinModel: hdConfig.skinModel || 'classic',
       width: dims.width,
@@ -1020,7 +1022,15 @@ class SkinManager {
     }
 
     if (!skinSourcePath) {
-      logger.info(`[SkinManager] No hay skin personalizada para inyectar en "${instancePath}".`);
+      // Si no hay skin activa (ni HD ni normal), limpiar ShubaSkinOverride para no dejar una skin vieja pegada
+      try {
+        const oldPackDir = path.join(instancePath, 'resourcepacks', 'ShubaSkinOverride');
+        if (fs.existsSync(oldPackDir)) {
+          fs.rmSync(oldPackDir, { recursive: true, force: true });
+        }
+        this._purgePackFromOptionsTxt(path.join(instancePath, 'options.txt'), 'file/ShubaSkinOverride');
+      } catch (_) {}
+      logger.info(`[SkinManager] No hay skin personalizada para inyectar en "${instancePath}". Pack previo limpiado.`);
       return { applied: false, reason: 'no_skin_found' };
     }
 

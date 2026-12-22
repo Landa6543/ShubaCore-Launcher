@@ -2570,6 +2570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             loadSkinIn3DViewer(finalSkin);
           }
           if (skinAppliedStatus) skinAppliedStatus.textContent = 'Skin activa en el juego';
+          await refreshHdSkinStatus();
 
           // Persistir en "Mis Skins" localmente para que aparezca en el grid inmediatamente
           try {
@@ -2890,8 +2891,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       const activeUser = await getActivePlayerUsername();
       await api.skins?.toggleHd?.({ enabled: false, username: activeUser });
       await refreshHdSkinStatus();
-      if (skinAppliedStatus) skinAppliedStatus.textContent = 'Skin HD desactivada';
-      appendLog(`[Skins HD] Skin HD desactivada para "${activeUser}".`, 'info');
+      // Restaurar vista previa de la skin normal (local o de Mojang)
+      try {
+        const normalSkin = await api.skins?.get?.(activeUser).catch(() => null);
+        const sess = await api.auth.getSavedSession().catch(() => null);
+        const fallbackUrl = normalSkin?.dataUrl ||
+          (sess?.isPremium && sess?.microsoftAccount?.username ? `https://mc-heads.net/skin/${encodeURIComponent(sess.microsoftAccount.username)}` : null);
+        if (fallbackUrl) {
+          renderSkinFaceToCanvas(fallbackUrl, sidebarAvatarCanvas);
+          renderSkinFaceToCanvas(fallbackUrl, vestidorFaceCanvas);
+          renderSkinBodyToCanvas(fallbackUrl, vestidorBodyCanvas);
+          loadSkinIn3DViewer(fallbackUrl);
+        }
+        if (normalSkin?.skinModel) {
+          setSkinModelType(normalSkin.skinModel === 'slim' ? 'slim' : 'default', false);
+        }
+      } catch (_) {}
+      if (skinAppliedStatus) skinAppliedStatus.textContent = 'Skin HD desactivada (usando skin normal)';
+      appendLog(`[Skins HD] Skin HD desactivada para "${activeUser}". Volviendo a la skin normal.`, 'info');
     });
   }
 
@@ -10790,19 +10807,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     wrapEl.classList.remove('frame-active');
     wrapEl.querySelectorAll('.avatar-frame-overlay').forEach(el => el.remove());
     if (!frameId || frameId === 'none') return;
+    if (!['emerald', 'amethyst', 'gold', 'diamond'].includes(frameId)) return;
     wrapEl.classList.add('frame-active');
 
-    if (frameId === 'emerald' || frameId === 'amethyst') {
-      const img = document.createElement('img');
-      img.className = 'avatar-frame-overlay';
-      img.src = frameId === 'emerald' ? 'assets/frames/frame_emerald.png' : 'assets/frames/frame_amethyst.png';
-      img.alt = 'Marco';
-      wrapEl.appendChild(img);
-    } else if (frameId === 'gold' || frameId === 'diamond') {
-      const div = document.createElement('div');
-      div.className = `avatar-frame-overlay frame-${frameId}`;
-      wrapEl.appendChild(div);
-    }
+    const div = document.createElement('div');
+    div.className = `avatar-frame-overlay frame-${frameId}`;
+    wrapEl.appendChild(div);
   }
 
   // Banner, Marco de Avatar y Color de Acento para Mi Perfil Social
