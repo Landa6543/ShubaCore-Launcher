@@ -994,6 +994,25 @@ class SkinManager {
   }
 
   /**
+   * Elimina ShubaSkinOverride de la instancia y de options.txt (ej. al usar cuenta Premium sin Skin HD)
+   */
+  removeSkinResourcePack(instancePath) {
+    if (!instancePath || !fs.existsSync(instancePath)) return false;
+    try {
+      const oldPackDir = path.join(instancePath, 'resourcepacks', 'ShubaSkinOverride');
+      if (fs.existsSync(oldPackDir)) {
+        fs.rmSync(oldPackDir, { recursive: true, force: true });
+      }
+      this._purgePackFromOptionsTxt(path.join(instancePath, 'options.txt'), 'file/ShubaSkinOverride');
+      logger.info(`[SkinManager] Resource pack ShubaSkinOverride eliminado de "${instancePath}".`);
+      return true;
+    } catch (err) {
+      logger.warn(`[SkinManager] No se pudo eliminar ShubaSkinOverride: ${err.message}`);
+      return false;
+    }
+  }
+
+  /**
    * Inyecta el Resource Pack nativo ShubaSkinOverride en la instancia de Minecraft.
    * Reemplaza las 9 texturas de jugador por defecto (wide y slim) y texturas legacy
    * y asegura su activación automática en options.txt sin requerir ningún mod.

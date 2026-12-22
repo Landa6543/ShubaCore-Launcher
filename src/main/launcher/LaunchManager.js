@@ -911,14 +911,19 @@ class LaunchManager {
         const skinMgr = getSkinManager();
         const playerName = auth?.name || (currentAccount && (currentAccount.username || currentAccount.name)) || 'Jugador';
         const mcVer = mcVersion || (activeProfile && activeProfile.mcVersion) || '1.21.1';
-        const skinRes = await skinMgr.injectSkinResourcePack({
-          instancePath,
-          username: playerName,
-          mcVersion: mcVer,
-          skinModel: (typeof skinModel !== 'undefined' ? skinModel : 'classic')
-        });
-        if (skinRes && skinRes.applied) {
-          logger.info(`[LaunchManager] ✅ Skin nativa inyectada para "${playerName}" en ${instancePath}`);
+        if (hdSkinEnabled || isOfflineAccount) {
+          const skinRes = await skinMgr.injectSkinResourcePack({
+            instancePath,
+            username: playerName,
+            mcVersion: mcVer,
+            skinModel: (typeof skinModel !== 'undefined' ? skinModel : 'classic')
+          });
+          if (skinRes && skinRes.applied) {
+            logger.info(`[LaunchManager] ✅ Skin nativa inyectada para "${playerName}" en ${instancePath}`);
+          }
+        } else {
+          skinMgr.removeSkinResourcePack(instancePath);
+          logger.info(`[LaunchManager] Cuenta Premium sin Skin HD: ShubaSkinOverride desactivado para usar Mojang oficial sin pisar skins de otros jugadores.`);
         }
 
         // Iniciar servidor local CustomSkinAPI para Skins HD (128x128+) y configurar CustomSkinLoader si hay modloader
