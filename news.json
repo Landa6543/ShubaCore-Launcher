@@ -1,29 +1,29 @@
 [
   {
-    "id": "shuba-126-release",
+    "id": "shuba-127-release",
     "tag": "LANZAMIENTO",
     "tag_en": "RELEASE",
     "badgeClass": "badge-primary",
-    "title": "¡ShubaCore Pro v1.2.6 ya está disponible!",
-    "title_en": "ShubaCore Pro v1.2.6 is now available!",
-    "date": "18 Dic 2026",
-    "date_en": "Dec 18, 2026",
+    "title": "¡ShubaCore Pro v1.2.7 ya está disponible!",
+    "title_en": "ShubaCore Pro v1.2.7 is now available!",
+    "date": "28 Dic 2026",
+    "date_en": "Dec 28, 2026",
     "author": "SHUBATECH Core Team",
-    "summary": "Actualización v1.2.6: Soporte nativo de Skins HD (128x128+) en Vanilla sin mods con modelo Alex/Steve, estabilidad en MC 26.3 / Java 25, mejoras en Perfil Social y botón Jugar fijo en modo ventana.",
-    "summary_en": "Update v1.2.6: Native HD Skins (128x128+) in modless Vanilla with Alex/Steve model support, MC 26.3 / Java 25 stability, Social Profile fixes, and pinned Play button in windowed mode.",
+    "summary": "Actualización v1.2.7: Corrección de skins HD/normales y Premium, cambio instantáneo entre instancias, paleta rápida Ctrl+K, banner de fondo en instancias, acento global y fix al instalar versiones de mods.",
+    "summary_en": "Update v1.2.7: Fixed HD/normal & Premium skin switching, instant instance switching, Ctrl+K quick command palette, full-bleed instance banners, global accent theming, and mod version install fix.",
     "changelog": [
-      "Nuevo apartado de Skins HD (128x128, 256x256, 512x512+) compatible con Vanilla sin mods, CustomSkinLoader y launchers HD",
-      "Selección de modelo Delgado (Alex 3px) / Clásico (Steve 4px), botón eliminar y sobrescritura automática en Skins HD",
-      "Compatibilidad y estabilidad completa para Minecraft 26.3 / Java 25",
-      "Correcciones en foto personalizada de Mi Perfil Social, guardado de skins y botón JUGAR siempre visible en modo ventana"
+      "Corrección del botón Desactivar Skin HD, eliminación de skins normales en Mis Skins y limpieza automática de ShubaSkinOverride en cuentas Premium",
+      "Cambio instantáneo entre instancias sin input lag y nueva Paleta de Comandos rápida (Ctrl+K)",
+      "Banner de instancia a pantalla completa detrás de la tarjeta con degradado limpio y color de acento aplicado globalmente",
+      "Corrección de persistencia de sesión (evita reinicio a Jugador), eliminación de Shuba Radio y marcos de avatar, y fix de error customInstancePath al instalar versiones de mods"
     ],
     "changelog_en": [
-      "New HD Skins section (128x128, 256x256, 512x512+) compatible with modless Vanilla, CustomSkinLoader, and HD launchers",
-      "Slim (Alex 3px) / Classic (Steve 4px) model support, delete button, and automatic overwrite for HD Skins",
-      "Full compatibility and stability for Minecraft 26.3 / Java 25",
-      "Fixes for custom Social Profile avatars, skin saving, and Play button always visible in windowed mode"
+      "Fixed Disable HD Skin toggle, added delete button for normal skins in My Skins, and auto-cleanup of ShubaSkinOverride on Premium accounts",
+      "Instant optimistic instance switching with zero lag and new Ctrl+K Quick Command Palette",
+      "Full-bleed background banners behind instance cards with clean gradient fade and global accent color theming",
+      "Fixed session persistence (prevents reset to Jugador), removed Shuba Radio & avatar frames, and fixed customInstancePath error when installing mod versions"
     ],
-    "link": "https://github.com/Landa6543/ShubaCore-Launcher/releases/tag/v1.2.6"
+    "link": "https://github.com/Landa6543/ShubaCore-Launcher/releases/tag/v1.2.7"
   },
   {
     "id": "shuba-mods-catalog",
