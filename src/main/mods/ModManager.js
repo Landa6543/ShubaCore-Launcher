@@ -2215,9 +2215,9 @@ class ModManager {
     });
 
     // 3.5. Si la instancia destino es Bedrock o el archivo es un Add-on:
-    const isBedrockInst = customInstancePath && (
-      fs.existsSync(path.join(customInstancePath, 'behavior_packs')) ||
-      fs.existsSync(path.join(customInstancePath, 'resource_packs')) ||
+    const isBedrockInst = activeInstance && (
+      fs.existsSync(path.join(activeInstance, 'behavior_packs')) ||
+      fs.existsSync(path.join(activeInstance, 'resource_packs')) ||
       fileName.endsWith('.mcpack') ||
       fileName.endsWith('.mcaddon') ||
       fileName.endsWith('.mcworld')
@@ -2226,7 +2226,7 @@ class ModManager {
     if (isBedrockInst) {
       try {
         const { getBedrockManager } = require('../bedrock/BedrockManager');
-        const importRes = await getBedrockManager().importAddonFile(targetFilePath, customInstancePath, true);
+        const importRes = await getBedrockManager().importAddonFile(targetFilePath, activeInstance, true);
         logger.info(`[BedrockCatalog] Add-on importado exitosamente a instancia Bedrock: ${fileName} (${importRes.type})`);
       } catch (bErr) {
         logger.warn(`[BedrockCatalog] Aviso al importar Add-on a instancia: ${bErr.message}`);
